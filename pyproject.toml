@@ -18,6 +18,9 @@ content-type = "text/markdown"
 [project.scripts]
 pypsatopo = "pypsatopo.cli:main"
 
+[project.optional-dependencies]
+dev = ["pytest"]
+
 [tool.setuptools.packages.find]
 include = ["pypsatopo*"]
 
