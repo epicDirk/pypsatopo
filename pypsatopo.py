@@ -16,6 +16,7 @@ __status__ = "Development"
 from collections import deque
 from dataclasses import dataclass, field
 import html
+import logging
 import os
 import sys
 import re
@@ -25,6 +26,9 @@ import subprocess
 import colorsys
 import pypsa
 import pandas
+
+
+logger = logging.getLogger("pypsatopo")
 
 
 
@@ -253,26 +257,7 @@ def _format_series(values):
 
 
 
-def _get_components(network, focus, log, log_info, log_warning):
-    """
-    Parameters
-    ----------
-    network : TYPE
-        DESCRIPTION.
-    focus : TYPE
-        DESCRIPTION.
-    log : TYPE
-        DESCRIPTION.
-    log_info : TYPE
-        DESCRIPTION.
-    log_warning : TYPE
-        DESCRIPTION.
-
-    Returns
-    result : TYPE
-    -------
-        DESCRIPTION.
-    """
+def _get_components(network, focus):
 
     global _MISSING_BUS_COUNT
     _MISSING_BUS_COUNT = 0
@@ -282,8 +267,7 @@ def _get_components(network, focus, log, log_info, log_warning):
 
 
     # get buses from (PyPSA) network
-    if log or log_info:
-        print("[INF] Retrieving buses from network")
+    logger.info("Retrieving buses from network")
     buses = network.buses
     buses_t = getattr(network, "buses_t", None)
     for i in range(len(buses)):
@@ -295,8 +279,7 @@ def _get_components(network, focus, log, log_info, log_warning):
 
 
     # get generators from (PyPSA) network
-    if log or log_info:
-        print("[INF] Retrieving generators from network")
+    logger.info("Retrieving generators from network")
     generators = network.generators
     generators_t = getattr(network, "generators_t", None)
     for i in range(len(generators)):
@@ -319,15 +302,12 @@ def _get_components(network, focus, log, log_info, log_warning):
         if bus:
             if bus in result:
                 if result[bus].missing:
-                    if log or log_warning:
-                        print("[WAR] Generator '%s' connects to bus '%s' which does not exist" % (generator, bus))
+                    logger.warning("Generator '%s' connects to bus '%s' which does not exist" % (generator, bus))
             else:
-                if log or log_warning:
-                    print("[WAR] Generator '%s' connects to bus '%s' which does not exist" % (generator, bus))
+                logger.warning("Generator '%s' connects to bus '%s' which does not exist" % (generator, bus))
                 result[bus] = BusData(missing=True)
         else:
-            if log or log_warning:
-                print("[WAR] Generator '%s' does not have a bus specified" % generator)
+            logger.warning("Generator '%s' does not have a bus specified" % generator)
             bus = "bus #%d" % _MISSING_BUS_COUNT
             _MISSING_BUS_COUNT += 1
             result[bus] = BusData(missing=True)
@@ -335,8 +315,7 @@ def _get_components(network, focus, log, log_info, log_warning):
 
 
     # get loads from (PyPSA) network
-    if log or log_info:
-        print("[INF] Retrieving loads from network")
+    logger.info("Retrieving loads from network")
     loads = network.loads
     loads_t = getattr(network, "loads_t", None)
     for i in range(len(loads)):
@@ -352,15 +331,12 @@ def _get_components(network, focus, log, log_info, log_warning):
         if bus:
             if bus in result:
                 if result[bus].missing:
-                    if log or log_warning:
-                        print("[WAR] Load '%s' connects to bus '%s' which does not exist" % (load, bus))
+                    logger.warning("Load '%s' connects to bus '%s' which does not exist" % (load, bus))
             else:
-                if log or log_warning:
-                    print("[WAR] Load '%s' connects to bus '%s' which does not exist" % (load, bus))
+                logger.warning("Load '%s' connects to bus '%s' which does not exist" % (load, bus))
                 result[bus] = BusData(missing=True)
         else:
-            if log or log_warning:
-                print("[WAR] Load '%s' does not have a bus specified" % load)
+            logger.warning("Load '%s' does not have a bus specified" % load)
             bus = "bus #%d" % _MISSING_BUS_COUNT
             _MISSING_BUS_COUNT += 1
             result[bus] = BusData(missing=True)
@@ -368,8 +344,7 @@ def _get_components(network, focus, log, log_info, log_warning):
 
 
     # get stores from (PyPSA) network
-    if log or log_info:
-        print("[INF] Retrieving stores from network")
+    logger.info("Retrieving stores from network")
     stores = network.stores
     stores_t = getattr(network, "stores_t", None)
     for i in range(len(stores)):
@@ -393,15 +368,12 @@ def _get_components(network, focus, log, log_info, log_warning):
         if bus:
             if bus in result:
                 if result[bus].missing:
-                    if log or log_warning:
-                        print("[WAR] Store '%s' connects to bus '%s' which does not exist" % (store, bus))
+                    logger.warning("Store '%s' connects to bus '%s' which does not exist" % (store, bus))
             else:
-                if log or log_warning:
-                    print("[WAR] Store '%s' connects to bus '%s' which does not exist" % (store, bus))
+                logger.warning("Store '%s' connects to bus '%s' which does not exist" % (store, bus))
                 result[bus] = BusData(missing=True)
         else:
-            if log or log_warning:
-                print("[WAR] Store '%s' does not have a bus specified" % store)
+            logger.warning("Store '%s' does not have a bus specified" % store)
             bus = "bus #%d" % _MISSING_BUS_COUNT
             _MISSING_BUS_COUNT += 1
             result[bus] = BusData(missing=True)
@@ -409,8 +381,7 @@ def _get_components(network, focus, log, log_info, log_warning):
 
 
     # get storage units from (PyPSA) network
-    if log or log_info:
-        print("[INF] Retrieving storage units from network")
+    logger.info("Retrieving storage units from network")
     storage_units = network.storage_units
     storage_units_t = getattr(network, "storage_units_t", None)
     for i in range(len(storage_units)):
@@ -433,15 +404,12 @@ def _get_components(network, focus, log, log_info, log_warning):
         if bus:
             if bus in result:
                 if result[bus].missing:
-                    if log or log_warning:
-                        print("[WAR] Storage unit '%s' connects to bus '%s' which does not exist" % (storage_unit, bus))
+                    logger.warning("Storage unit '%s' connects to bus '%s' which does not exist" % (storage_unit, bus))
             else:
-                if log or log_warning:
-                    print("[WAR] Storage unit '%s' connects to bus '%s' which does not exist" % (storage_unit, bus))
+                logger.warning("Storage unit '%s' connects to bus '%s' which does not exist" % (storage_unit, bus))
                 result[bus] = BusData(missing=True)
         else:
-            if log or log_warning:
-                print("[WAR] Storage unit '%s' does not have a bus specified" % storage_unit)
+            logger.warning("Storage unit '%s' does not have a bus specified" % storage_unit)
             bus = "bus #%d" % _MISSING_BUS_COUNT
             _MISSING_BUS_COUNT += 1
             result[bus] = BusData(missing=True)
@@ -449,8 +417,7 @@ def _get_components(network, focus, log, log_info, log_warning):
 
 
     # get declared buses that links connect to
-    if log or log_info:
-        print("[INF] Retrieving links from network")
+    logger.info("Retrieving links from network")
     links = network.links
     links_t = getattr(network, "links_t", None)
     bus_regexp = re.compile("^bus[0-9]+$")
@@ -521,17 +488,14 @@ def _get_components(network, focus, log, log_info, log_warning):
             if bus0:
                 if bus0 in result:
                     if result[bus0].missing:
-                        if log or log_warning:
-                            print("[WAR] Link '%s' connects to bus '%s' (bus0) which does not exist" % (link, bus0))
+                        logger.warning("Link '%s' connects to bus '%s' (bus0) which does not exist" % (link, bus0))
                     missing0 = result[bus0].missing
                 else:
-                    if log or log_warning:
-                        print("[WAR] Link '%s' connects to bus '%s' (bus0) which does not exist" % (link, bus0))
+                    logger.warning("Link '%s' connects to bus '%s' (bus0) which does not exist" % (link, bus0))
                     result[bus0] = BusData(missing=True)
                     missing0 = True
             else:
-                if log or log_warning:
-                    print("[WAR] Link '%s' does not have bus0 specified" % link)
+                logger.warning("Link '%s' does not have bus0 specified" % link)
                 bus0 = "bus #%d" % _MISSING_BUS_COUNT
                 _MISSING_BUS_COUNT += 1
                 result[bus0] = BusData(missing=True)
@@ -539,17 +503,14 @@ def _get_components(network, focus, log, log_info, log_warning):
             if bus1:
                 if bus1 in result:
                     if result[bus1].missing:
-                        if log or log_warning:
-                            print("[WAR] Link '%s' connects to bus '%s' (bus1) which does not exist" % (link, bus1))
+                        logger.warning("Link '%s' connects to bus '%s' (bus1) which does not exist" % (link, bus1))
                     missing1 = result[bus1].missing
                 else:
-                    if log or log_warning:
-                        print("[WAR] Link '%s' connects to bus '%s' (bus1) which does not exist" % (link, bus1))
+                    logger.warning("Link '%s' connects to bus '%s' (bus1) which does not exist" % (link, bus1))
                     result[bus1] = BusData(missing=True)
                     missing1 = True
             else:
-                if log or log_warning:
-                    print("[WAR] Link '%s' does not have bus1 specified" % link)
+                logger.warning("Link '%s' does not have bus1 specified" % link)
                 bus1 = "bus #%d" % _MISSING_BUS_COUNT
                 _MISSING_BUS_COUNT += 1
                 result[bus1] = BusData(missing=True)
@@ -567,19 +528,16 @@ def _get_components(network, focus, log, log_info, log_warning):
                 if bus_value:
                     if bus_value in result:
                         if result[bus_value].missing:
-                            if log or log_warning:
-                                print("[WAR] Link '%s' connects to bus '%s' (%s) which does not exist" % (links.index[i], bus_value, key))
+                            logger.warning("Link '%s' connects to bus '%s' (%s) which does not exist" % (links.index[i], bus_value, key))
                             if key != "bus0":
                                 missing += 1
                     else:
-                        if log or log_warning:
-                            print("[WAR] Link '%s' connects to bus '%s' (%s) which does not exist" % (links.index[i], bus_value, key))
+                        logger.warning("Link '%s' connects to bus '%s' (%s) which does not exist" % (links.index[i], bus_value, key))
                         result[bus_value] = BusData(missing=True)
                         if key != "bus0":
                             missing += 1
                 else:
-                    if log or log_warning:
-                        print("[WAR] Link '%s' does not have %s specified" % (links.index[i], key))
+                    logger.warning("Link '%s' does not have %s specified" % (links.index[i], key))
                     bus_value = "bus #%d" % _MISSING_BUS_COUNT
                     _MISSING_BUS_COUNT += 1
                     result[bus_value] = BusData(missing=True)
@@ -615,8 +573,7 @@ def _get_components(network, focus, log, log_info, log_warning):
 
 
     # get lines from (PyPSA) network
-    if log or log_info:
-        print("[INF] Retrieving lines from network")
+    logger.info("Retrieving lines from network")
     lines = network.lines
     lines_t = getattr(network, "lines_t", None)
     for i in range(len(lines)):
@@ -633,17 +590,14 @@ def _get_components(network, focus, log, log_info, log_warning):
         if bus0:
             if bus0 in result:
                 if result[bus0].missing:
-                    if log or log_warning:
-                        print("[WAR] Line '%s' connects to bus '%s' (bus0) which does not exist" % (line, bus0))
+                    logger.warning("Line '%s' connects to bus '%s' (bus0) which does not exist" % (line, bus0))
                 missing0 = result[bus0].missing
             else:
-                if log or log_warning:
-                    print("[WAR] Line '%s' connects to bus '%s' (bus0) which does not exist" % (line, bus0))
+                logger.warning("Line '%s' connects to bus '%s' (bus0) which does not exist" % (line, bus0))
                 result[bus0] = BusData(missing=True)
                 missing0 = True
         else:
-            if log or log_warning:
-                print("[WAR] Line '%s' does not have bus0 specified" % line)
+            logger.warning("Line '%s' does not have bus0 specified" % line)
             bus0 = "bus #%d" % _MISSING_BUS_COUNT
             _MISSING_BUS_COUNT += 1
             result[bus0] = BusData(missing=True)
@@ -651,17 +605,14 @@ def _get_components(network, focus, log, log_info, log_warning):
         if bus1:
             if bus1 in result:
                 if result[bus1].missing:
-                    if log or log_warning:
-                        print("[WAR] Line '%s' connects to bus '%s' (bus1) which does not exist" % (line, bus1))
+                    logger.warning("Line '%s' connects to bus '%s' (bus1) which does not exist" % (line, bus1))
                 missing1 = result[bus1].missing
             else:
-                if log or log_warning:
-                    print("[WAR] Line '%s' connects to bus '%s' (bus1) which does not exist" % (line, bus1))
+                logger.warning("Line '%s' connects to bus '%s' (bus1) which does not exist" % (line, bus1))
                 result[bus1] = BusData(missing=True)
                 missing1 = True
         else:
-            if log or log_warning:
-                print("[WAR] Line '%s' does not have bus1 specified" % line)
+            logger.warning("Line '%s' does not have bus1 specified" % line)
             bus1 = "bus #%d" % _MISSING_BUS_COUNT
             _MISSING_BUS_COUNT += 1
             result[bus1] = BusData(missing=True)
@@ -865,34 +816,7 @@ def _process_components(buses, bus_filter, generator_filter, load_filter, store_
 
 
 
-def _represent_components(buses, carriers, negative_efficiency, broken_missing, carrier_color, context, log, log_info, log_warning):
-    """
-    Parameters
-    ----------
-    buses : TYPE
-        DESCRIPTION.
-    carriers : TYPE
-        DESCRIPTION.
-    negative_efficiency : TYPE
-        DESCRIPTION.
-    broken_missing : TYPE
-        DESCRIPTION.
-    carrier_color : TYPE
-        DESCRIPTION.
-    context : TYPE
-        DESCRIPTION.
-    log : TYPE
-        DESCRIPTION.
-    log_info : TYPE
-        DESCRIPTION.
-    log_warning : TYPE
-        DESCRIPTION.
-
-    Returns
-    -------
-    result : TYPE
-        DESCRIPTION.
-    """
+def _represent_components(buses, carriers, negative_efficiency, broken_missing, carrier_color, context):
 
     result = list()
     result_buses = list()
@@ -1236,53 +1160,7 @@ def _represent_components(buses, carriers, negative_efficiency, broken_missing, 
 
 
 
-def _focus(components, bus, neighbourhood, bus_filter, generator_filter, load_filter, store_filter, storage_unit_filter, link_filter, line_filter, carrier_filter, negative_efficiency, broken_missing, carrier_color, context, log, log_info, log_warning, carriers):
-    """
-    Parameters
-    ----------
-    components : TYPE
-        DESCRIPTION.
-    bus : TYPE
-        DESCRIPTION.
-    neighbourhood : TYPE
-        DESCRIPTION.
-    bus_filter : TYPE
-        DESCRIPTION.
-    generator_filter : TYPE
-        DESCRIPTION.
-    load_filter : TYPE
-        DESCRIPTION.
-    store_filter : TYPE
-        DESCRIPTION.
-    storage_unit_filter : TYPE
-        DESCRIPTION.
-    link_filter : TYPE
-        DESCRIPTION.
-    line_filter : TYPE
-        DESCRIPTION.
-    carrier_filter : TYPE
-        DESCRIPTION.
-    negative_efficiency : TYPE
-        DESCRIPTION.
-    broken_missing : TYPE
-        DESCRIPTION.
-    carrier_color : TYPE
-        DESCRIPTION.
-    context : TYPE
-        DESCRIPTION.
-    log : TYPE
-        DESCRIPTION.
-    log_info : TYPE
-        DESCRIPTION.
-    log_warning : TYPE
-        DESCRIPTION.
-    carriers : TYPE
-        DESCRIPTION.
-
-    Returns
-    -------
-    None.
-    """
+def _focus(components, bus, neighbourhood, bus_filter, generator_filter, load_filter, store_filter, storage_unit_filter, link_filter, line_filter, carrier_filter, negative_efficiency, broken_missing, carrier_color, context, carriers):
 
     visited = set()
     queue = deque()
@@ -1307,8 +1185,7 @@ def _focus(components, bus, neighbourhood, bus_filter, generator_filter, load_fi
 
 
         # display info message
-        if log or log_info:
-            print("[INF] Focusing on bus '%s'" % bus)
+        logger.info("Focusing on bus '%s'" % bus)
 
 
         # process bus
@@ -1480,71 +1357,46 @@ def _focus(components, bus, neighbourhood, bus_filter, generator_filter, load_fi
 
 
 
-def _generate_output(dot_representation, file_output, file_format, log, log_info, log_warning):
-    """
-    Parameters
-    ----------
-    dot_representation : TYPE
-        DESCRIPTION.
-    file_output : TYPE
-        DESCRIPTION.
-    file_format : TYPE
-        DESCRIPTION.
-    log : TYPE
-        DESCRIPTION.
-    log_info : TYPE
-        DESCRIPTION.
-    log_warning : TYPE
-        DESCRIPTION.
-
-    Returns
-    -------
-    TYPE
-        DESCRIPTION.
-    """
+def _generate_output(dot_representation, file_output, file_format):
 
     # write DOT representation of (PyPSA) network into a DOT file
     file_output_dot = "%s.dot" % file_output.rsplit(".", 1)[0]
-    if log or log_info:
-        print("[INF] Writing DOT file '%s'" % file_output_dot)
+    logger.info("Writing DOT file '%s'" % file_output_dot)
     try:
         with open(file_output_dot, "w") as handle:
             for line in dot_representation:
                 handle.write("%s%s" % (line, os.linesep))
             handle.write(os.linesep)
     except Exception:
-        print("[ERR] The file '%s' could not be written!" % file_output_dot)
+        logger.error("The file '%s' could not be written!" % file_output_dot)
         return -1   # return unsuccessfully
 
 
     # launch the tool 'dot' passing DOT file to it
-    if log or log_info:
-        print("[INF] Generating topographical representation of the network based on DOT file '%s'" % file_output_dot)
+    logger.info("Generating topographical representation of the network based on DOT file '%s'" % file_output_dot)
     try:
         result = subprocess.run(["dot", "-T%s" % file_format, file_output_dot], capture_output = True)
     except KeyboardInterrupt:
-        if log or log_warning:
-            print("[WAR] Terminated by user request!")
+        logger.warning("Terminated by user request!")
         return 0   # return successfully
     except FileNotFoundError:
-        print("[ERR] The tool 'dot' is not installed or could not be found (please visit https://graphviz.org/download to download and install it)!")
+        logger.error("The tool 'dot' is not installed or could not be found (please visit https://graphviz.org/download to download and install it)!")
         return -1   # return unsuccessfully
     except Exception:
-        print("[ERR] The tool 'dot' generated an error!")
+        logger.error("The tool 'dot' generated an error!")
         return -1   # return unsuccessfully
     if result.returncode != 0:
-        print("[ERR] The tool 'dot' generated an error!")
+        logger.error("The tool 'dot' generated an error!")
         return result.returncode   # return unsuccessfully
 
 
     # write result generated by the tool 'dot' into an output file
-    if log or log_info:
-        print("[INF] Writing output file '%s' in the %s format" % (file_output, file_format.upper()))
+    logger.info("Writing output file '%s' in the %s format" % (file_output, file_format.upper()))
     try:
         with open(file_output, "wb") as handle:
             handle.write(result.stdout)
     except Exception:
-        print("[ERR] The file '%s' could not be written!" % file_output)
+        logger.error("The file '%s' could not be written!" % file_output)
         return -1   # return unsuccessfully
 
 
@@ -1553,55 +1405,18 @@ def _generate_output(dot_representation, file_output, file_format, log, log_info
 
 
 def generate(network, focus = None, neighbourhood = 0, bus_filter = None, generator_filter = None, load_filter = None, store_filter = None, storage_unit_filter = None, link_filter = None, line_filter = None, carrier_filter = None, negative_efficiency = True, broken_missing = False, carrier_color = None, context = False, file_output = FILE_OUTPUT, file_format = FILE_FORMAT, log = False, log_info = False, log_warning = False):
-    """
-    Parameters
-    ----------
-    network : TYPE
-        DESCRIPTION.
-    focus : TYPE, optional
-        DESCRIPTION. The default is None.
-    neighbourhood : TYPE, optional
-        DESCRIPTION. The default is 0.
-    bus_filter : TYPE, optional
-        DESCRIPTION. The default is None.
-    generator_filter : TYPE, optional
-        DESCRIPTION. The default is None.
-    load_filter : TYPE, optional
-        DESCRIPTION. The default is None.
-    store_filter : TYPE, optional
-        DESCRIPTION. The default is None.
-    storage_unit_filter : TYPE, optional
-        DESCRIPTION. The default is None.
-    link_filter : TYPE, optional
-        DESCRIPTION. The default is None.
-    line_filter : TYPE, optional
-        DESCRIPTION. The default is None.
-    carrier_filter : TYPE, optional
-        DESCRIPTION. The default is None.
-    negative_efficiency : TYPE, optional
-        DESCRIPTION. The default is True.
-    broken_missing : TYPE, optional
-        DESCRIPTION. The default is False.
-    carrier_color : TYPE, optional
-        DESCRIPTION. The default is None.
-    context : TYPE, optional
-        DESCRIPTION. The default is False.
-    file_output : TYPE, optional
-        DESCRIPTION. The default is FILE_OUTPUT.
-    file_format : TYPE, optional
-        DESCRIPTION. The default is FILE_FORMAT.
-    log : TYPE, optional
-        DESCRIPTION. The default is False.
-    log_info : TYPE, optional
-        DESCRIPTION. The default is False.
-    log_warning : TYPE, optional
-        DESCRIPTION. The default is False.
-
-    Returns
-    -------
-    TYPE
-        DESCRIPTION.
-    """
+    # Configure logging based on legacy parameters
+    if log:
+        logging.basicConfig(level=logging.DEBUG, format="[%(levelname).3s] %(message)s")
+        logger.setLevel(logging.DEBUG)
+    elif log_info:
+        logging.basicConfig(level=logging.INFO, format="[%(levelname).3s] %(message)s")
+        logger.setLevel(logging.INFO)
+    elif log_warning:
+        logging.basicConfig(level=logging.WARNING, format="[%(levelname).3s] %(message)s")
+        logger.setLevel(logging.WARNING)
+    else:
+        logger.setLevel(logging.CRITICAL)  # effectively silent
 
     result = list()
     visited = set()
@@ -1610,25 +1425,24 @@ def generate(network, focus = None, neighbourhood = 0, bus_filter = None, genera
     # check if neighbourhood is valid
     if isinstance(neighbourhood, int):
         if neighbourhood < 0:
-            print("[ERR] The neighbourhood should be equal or greater than 0")
+            logger.error("The neighbourhood should be equal or greater than 0")
             return -1   # return unsuccessfully
     else:   # list
         for value in neighbourhood:
             if value < 0:
-                print("[ERR] The neighbourhood should be equal or greater than 0")
+                logger.error("The neighbourhood should be equal or greater than 0")
                 return -1   # return unsuccessfully
 
 
     # check if file format is valid
     if file_format not in ("svg", "png", "jpg", "gif", "pdf", "ps"):
-        print("[ERR] The file format '%s' is not valid (acceptable formats are: 'svg', 'png', 'jpg', 'gif', 'pdf' or 'ps')!" % file_format)
+        logger.error("The file format '%s' is not valid (acceptable formats are: 'svg', 'png', 'jpg', 'gif', 'pdf' or 'ps')!" % file_format)
         return -1   # return unsuccessfully
 
 
     # read (PyPSA) network
     if isinstance(network, str):
-        if log or log_info:
-            print("[INF] Reading file '%s' containing PyPSA-based network" % network)
+        logger.info("Reading file '%s' containing PyPSA-based network" % network)
         pypsa_network = pypsa.Network(network)
     else:   # pypsa.components.Network
         pypsa_network = network
@@ -1639,12 +1453,12 @@ def generate(network, focus = None, neighbourhood = 0, bus_filter = None, genera
         buses = pypsa_network.buses.index
         if isinstance(focus, str):
             if focus not in buses:
-                print("[ERR] The bus '%s' to focus on does not exist!" % focus)
+                logger.error("The bus '%s' to focus on does not exist!" % focus)
                 return -1   # return unsuccessfully
         else:   # list
             for bus in focus:
                 if bus not in buses:
-                    print("[ERR] The bus '%s' to focus on does not exist!" % bus)
+                    logger.error("The bus '%s' to focus on does not exist!" % bus)
                     return -1   # return unsuccessfully
 
 
@@ -1662,16 +1476,14 @@ def generate(network, focus = None, neighbourhood = 0, bus_filter = None, genera
     # get network name
     if pypsa_network.name:
         network_name = pypsa_network.name
-        if log or log_info:
-            print("[INF] Start generating topographical representation of the network '%s'" % network_name)
+        logger.info("Start generating topographical representation of the network '%s'" % network_name)
     else:
         network_name = NETWORK_NAME
-        if log or log_info:
-            print("[INF] Start generating topographical representation of the network")
+        logger.info("Start generating topographical representation of the network")
 
 
     # get components from (PyPSA) network
-    components = _get_components(pypsa_network, focus is not None, log, log_info, log_warning)
+    components = _get_components(pypsa_network, focus is not None)
 
 
     # process components
@@ -1684,7 +1496,7 @@ def generate(network, focus = None, neighbourhood = 0, bus_filter = None, genera
                 value = neighbourhood
             else:   # list
                 value = neighbourhood[0] if len(neighbourhood) else 0
-            _focus(components, focus, value, bus_filter_regexp, generator_filter_regexp, load_filter_regexp, store_filter_regexp, storage_unit_filter_regexp, link_filter_regexp, line_filter_regexp, negative_efficiency, broken_missing, carrier_color, context, log, log_info, log_warning, carriers)
+            _focus(components, focus, value, bus_filter_regexp, generator_filter_regexp, load_filter_regexp, store_filter_regexp, storage_unit_filter_regexp, link_filter_regexp, line_filter_regexp, negative_efficiency, broken_missing, carrier_color, context, carriers)
         else:   # list
             for i in range(len(focus)):
                 bus = focus[i]
@@ -1693,7 +1505,7 @@ def generate(network, focus = None, neighbourhood = 0, bus_filter = None, genera
                         value = neighbourhood
                     else:   # list
                         value = neighbourhood[i] if i < len(neighbourhood) else 0
-                    _focus(components, bus, value, bus_filter_regexp, generator_filter_regexp, load_filter_regexp, store_filter_regexp, storage_unit_filter_regexp, link_filter_regexp, line_filter_regexp, carrier_filter_regexp, negative_efficiency, broken_missing, carrier_color, context, log, log_info, log_warning, carriers)
+                    _focus(components, bus, value, bus_filter_regexp, generator_filter_regexp, load_filter_regexp, store_filter_regexp, storage_unit_filter_regexp, link_filter_regexp, line_filter_regexp, carrier_filter_regexp, negative_efficiency, broken_missing, carrier_color, context, carriers)
                     visited.add(bus)
 
 
@@ -1771,7 +1583,7 @@ def generate(network, focus = None, neighbourhood = 0, bus_filter = None, genera
 
 
     # get DOT representation of components
-    representation, buses_count, generators_count, loads_count, stores_count, storage_units_count, links_count, lines_count = _represent_components(components, carriers, negative_efficiency, broken_missing, carrier_color, context, log, log_info, log_warning)
+    representation, buses_count, generators_count, loads_count, stores_count, storage_units_count, links_count, lines_count = _represent_components(components, carriers, negative_efficiency, broken_missing, carrier_color, context)
 
 
     # add extension to file output in case it does not have one
@@ -1845,13 +1657,12 @@ def generate(network, focus = None, neighbourhood = 0, bus_filter = None, genera
 
 
     # generate output files based on (PyPSA) network DOT representation
-    status = _generate_output(result, file_output, file_format, log, log_info, log_warning)
+    status = _generate_output(result, file_output, file_format)
 
 
     # display info message
     if not status:
-        if log or log_info:
-            print("[INF] Finished generating topographical representation of the network!")
+        logger.info("Finished generating topographical representation of the network!")
 
 
     # display topographical representation (only when running from Jupyter)
@@ -1918,7 +1729,7 @@ if __name__ == "__main__":
         if length == 0:
             carrier_color = True
         elif length % 2 != 0:
-            print("[ERR] The number of arguments specified for argument 'carrier_color' is not even (each specified carrier should have a color associated to it)!")
+            logger.error("The number of arguments specified for argument 'carrier_color' is not even (each specified carrier should have a color associated to it)!")
             sys.exit(-1)   # set exit code to unsuccessful and exit
         else:
             carrier_color = dict()
@@ -1929,7 +1740,7 @@ if __name__ == "__main__":
 
     # display PyPSATopo information
     if args.log or args.log_info:
-        print("[INF] %s version %s" % (__project__, __version__))
+        logger.info("%s version %s" % (__project__, __version__))
 
 
     if files:
