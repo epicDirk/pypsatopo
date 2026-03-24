@@ -14,6 +14,7 @@ __status__ = "Development"
 
 # import necessary modules
 from collections import deque
+from dataclasses import dataclass, field
 import html
 import os
 import sys
@@ -93,6 +94,152 @@ FADED_COMPONENT_COLOR = "grey90"
 _MISSING_BUS_COUNT = 0
 
 
+@dataclass
+class GeneratorData:
+    name: str
+    carrier: str
+    unit: str
+    p_nom_extendable: str
+    p_nom: float
+    p_set: str
+    efficiency: float
+    capital_cost: float
+    marginal_cost: str
+    p_nom_opt: float
+    p_time_series: str
+    selected: bool = False
+
+@dataclass
+class LoadData:
+    name: str
+    carrier: str
+    unit: str
+    p_set: str
+    selected: bool = False
+
+@dataclass
+class StoreData:
+    name: str
+    carrier: str
+    unit: str
+    e_nom_extendable: str
+    e_nom: float
+    p_set: str
+    e_cyclic: str
+    capital_cost: float
+    marginal_cost: str
+    e_nom_opt: float
+    e_time_series: str
+    p_time_series: str
+    selected: bool = False
+
+@dataclass
+class StorageUnitData:
+    name: str
+    carrier: str
+    unit: str
+    p_nom_extendable: str
+    p_nom: float
+    p_set: str
+    cyclic_state_charge: str
+    capital_cost: float
+    marginal_cost: str
+    p_nom_opt: float
+    p_time_series: str
+    selected: bool = False
+
+@dataclass
+class LinkData:
+    name: str
+    bus_to: str
+    carrier: str
+    p_nom_extendable: str
+    p_nom: float
+    efficiency: float
+    capital_cost: float
+    marginal_cost: str
+    p_nom_opt: float
+    p0_time_series: str
+    p1_time_series: str
+    bidirectional: bool
+    direction: bool
+    missing: bool
+    selected: bool = False
+
+@dataclass
+class MultiLinkTrunkData:
+    name: str
+    bus_to: list
+    bus_to_efficiencies: list
+    carrier: str
+    p_nom_extendable: str
+    p_nom: float
+    capital_cost: float
+    marginal_cost: str
+    p_nom_opt: float
+    p0_time_series: str
+    count: int
+    missing_count: int
+    selected: bool = False
+
+@dataclass
+class MultiLinkBranchData:
+    name: str
+    bus_to: str
+    bus_value: str
+    carrier: str
+    p_nom_extendable: str
+    p_nom: float
+    efficiency: float
+    capital_cost: float
+    marginal_cost: str
+    p_nom_opt: float
+    p0_time_series: str
+    px: str
+    px_time_series: str
+    index: int
+    direction: bool
+    selected: bool = False
+
+@dataclass
+class LineData:
+    name: str
+    bus1: str
+    carrier: str
+    s_nom_extendable: str
+    s_nom: float
+    capital_cost: float
+    s_nom_opt: float
+    p0_time_series: str
+    p1_time_series: str
+    direction: bool
+    missing: bool
+    selected: bool = False
+
+@dataclass
+class BusData:
+    carrier: str = ""
+    unit: str = ""
+    p_time_series: str = ""
+    missing: bool = False
+    selected: bool = False
+    generators: list = field(default_factory=list)
+    loads: list = field(default_factory=list)
+    stores: list = field(default_factory=list)
+    storage_units: list = field(default_factory=list)
+    links: list = field(default_factory=list)
+    multi_link_trunks: list = field(default_factory=list)
+    multi_link_branches: list = field(default_factory=list)
+    lines: list = field(default_factory=list)
+    generators_count: int = 0
+    loads_count: int = 0
+    stores_count: int = 0
+    storage_units_count: int = 0
+    incoming_links_count: int = 0
+    outgoing_links_count: int = 0
+    lines_count: int = 0
+
+
 
 def _format_series(values):
     length = len(values)
@@ -144,7 +291,7 @@ def _get_components(network, focus, log, log_info, log_warning):
         carrier = buses.carrier.iloc[i]
         unit = "MW" if buses.unit.iloc[i] == "None" else buses.unit.iloc[i]
         p_time_series = _format_series(buses_t.p[bus]) if buses_t and bus in buses_t.p else "N/A"
-        result[bus] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": False, "selected": False, "carrier": carrier, "unit": unit, "p_time_series": p_time_series}
+        result[bus] = BusData(carrier=carrier, unit=unit, p_time_series=p_time_series)
 
 
     # get generators from (PyPSA) network
@@ -171,20 +318,20 @@ def _get_components(network, focus, log, log_info, log_warning):
         p_time_series = _format_series(generators_t.p[generator]) if generators_t and generator in generators_t.p else "N/A"
         if bus:
             if bus in result:
-                if result[bus]["missing"]:
+                if result[bus].missing:
                     if log or log_warning:
                         print("[WAR] Generator '%s' connects to bus '%s' which does not exist" % (generator, bus))
             else:
                 if log or log_warning:
                     print("[WAR] Generator '%s' connects to bus '%s' which does not exist" % (generator, bus))
-                result[bus] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
+                result[bus] = BusData(missing=True)
         else:
             if log or log_warning:
                 print("[WAR] Generator '%s' does not have a bus specified" % generator)
             bus = "bus #%d" % _MISSING_BUS_COUNT
             _MISSING_BUS_COUNT += 1
-            result[bus] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
-        result[bus]["generators"].append([generator, carrier, unit, p_nom_extendable, p_nom, p_set, efficiency, capital_cost, marginal_cost, p_nom_opt, p_time_series, False])
+            result[bus] = BusData(missing=True)
+        result[bus].generators.append(GeneratorData(name=generator, carrier=carrier, unit=unit, p_nom_extendable=p_nom_extendable, p_nom=p_nom, p_set=p_set, efficiency=efficiency, capital_cost=capital_cost, marginal_cost=marginal_cost, p_nom_opt=p_nom_opt, p_time_series=p_time_series))
 
 
     # get loads from (PyPSA) network
@@ -204,20 +351,20 @@ def _get_components(network, focus, log, log_info, log_warning):
         p_set = _format_series(loads_t.p_set[load]) if loads_t and load in loads_t.p_set else "%.2f" % loads.p_set.iloc[i]
         if bus:
             if bus in result:
-                if result[bus]["missing"]:
+                if result[bus].missing:
                     if log or log_warning:
                         print("[WAR] Load '%s' connects to bus '%s' which does not exist" % (load, bus))
             else:
                 if log or log_warning:
                     print("[WAR] Load '%s' connects to bus '%s' which does not exist" % (load, bus))
-                result[bus] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
+                result[bus] = BusData(missing=True)
         else:
             if log or log_warning:
                 print("[WAR] Load '%s' does not have a bus specified" % load)
             bus = "bus #%d" % _MISSING_BUS_COUNT
             _MISSING_BUS_COUNT += 1
-            result[bus] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
-        result[bus]["loads"].append([load, carrier, unit, p_set, False])
+            result[bus] = BusData(missing=True)
+        result[bus].loads.append(LoadData(name=load, carrier=carrier, unit=unit, p_set=p_set))
 
 
     # get stores from (PyPSA) network
@@ -245,20 +392,20 @@ def _get_components(network, focus, log, log_info, log_warning):
         p_time_series = _format_series(stores_t.p[store]) if stores_t and store in stores_t.p else "N/A"
         if bus:
             if bus in result:
-                if result[bus]["missing"]:
+                if result[bus].missing:
                     if log or log_warning:
                         print("[WAR] Store '%s' connects to bus '%s' which does not exist" % (store, bus))
             else:
                 if log or log_warning:
                     print("[WAR] Store '%s' connects to bus '%s' which does not exist" % (store, bus))
-                result[bus] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
+                result[bus] = BusData(missing=True)
         else:
             if log or log_warning:
                 print("[WAR] Store '%s' does not have a bus specified" % store)
             bus = "bus #%d" % _MISSING_BUS_COUNT
             _MISSING_BUS_COUNT += 1
-            result[bus] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
-        result[bus]["stores"].append([store, carrier, unit, e_nom_extendable, e_nom, p_set, e_cyclic, capital_cost, marginal_cost, e_nom_opt, e_time_series, p_time_series, False])
+            result[bus] = BusData(missing=True)
+        result[bus].stores.append(StoreData(name=store, carrier=carrier, unit=unit, e_nom_extendable=e_nom_extendable, e_nom=e_nom, p_set=p_set, e_cyclic=e_cyclic, capital_cost=capital_cost, marginal_cost=marginal_cost, e_nom_opt=e_nom_opt, e_time_series=e_time_series, p_time_series=p_time_series))
 
 
     # get storage units from (PyPSA) network
@@ -285,20 +432,20 @@ def _get_components(network, focus, log, log_info, log_warning):
         p_time_series = _format_series(storage_units_t.p[storage_unit]) if storage_units_t and storage_unit in storage_units_t.p else "N/A"
         if bus:
             if bus in result:
-                if result[bus]["missing"]:
+                if result[bus].missing:
                     if log or log_warning:
                         print("[WAR] Storage unit '%s' connects to bus '%s' which does not exist" % (storage_unit, bus))
             else:
                 if log or log_warning:
                     print("[WAR] Storage unit '%s' connects to bus '%s' which does not exist" % (storage_unit, bus))
-                result[bus] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
+                result[bus] = BusData(missing=True)
         else:
             if log or log_warning:
                 print("[WAR] Storage unit '%s' does not have a bus specified" % storage_unit)
             bus = "bus #%d" % _MISSING_BUS_COUNT
             _MISSING_BUS_COUNT += 1
-            result[bus] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
-        result[bus]["storage_units"].append([storage_unit, carrier, unit, p_nom_extendable, p_nom, p_set, cyclic_state_charge, capital_cost, marginal_cost, p_nom_opt, p_time_series, False])
+            result[bus] = BusData(missing=True)
+        result[bus].storage_units.append(StorageUnitData(name=storage_unit, carrier=carrier, unit=unit, p_nom_extendable=p_nom_extendable, p_nom=p_nom, p_set=p_set, cyclic_state_charge=cyclic_state_charge, capital_cost=capital_cost, marginal_cost=marginal_cost, p_nom_opt=p_nom_opt, p_time_series=p_time_series))
 
 
     # get declared buses that links connect to
@@ -373,43 +520,43 @@ def _get_components(network, focus, log, log_info, log_warning):
             bidirectional = (efficiency == 1 and links.marginal_cost.iloc[i] == 0 and links.p_min_pu.iloc[i] == -1)
             if bus0:
                 if bus0 in result:
-                    if result[bus0]["missing"]:
+                    if result[bus0].missing:
                         if log or log_warning:
                             print("[WAR] Link '%s' connects to bus '%s' (bus0) which does not exist" % (link, bus0))
-                    missing0 = result[bus0]["missing"]
+                    missing0 = result[bus0].missing
                 else:
                     if log or log_warning:
                         print("[WAR] Link '%s' connects to bus '%s' (bus0) which does not exist" % (link, bus0))
-                    result[bus0] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
+                    result[bus0] = BusData(missing=True)
                     missing0 = True
             else:
                 if log or log_warning:
                     print("[WAR] Link '%s' does not have bus0 specified" % link)
                 bus0 = "bus #%d" % _MISSING_BUS_COUNT
                 _MISSING_BUS_COUNT += 1
-                result[bus0] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
+                result[bus0] = BusData(missing=True)
                 missing0 = True
             if bus1:
                 if bus1 in result:
-                    if result[bus1]["missing"]:
+                    if result[bus1].missing:
                         if log or log_warning:
                             print("[WAR] Link '%s' connects to bus '%s' (bus1) which does not exist" % (link, bus1))
-                    missing1 = result[bus1]["missing"]
+                    missing1 = result[bus1].missing
                 else:
                     if log or log_warning:
                         print("[WAR] Link '%s' connects to bus '%s' (bus1) which does not exist" % (link, bus1))
-                    result[bus1] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
+                    result[bus1] = BusData(missing=True)
                     missing1 = True
             else:
                 if log or log_warning:
                     print("[WAR] Link '%s' does not have bus1 specified" % link)
                 bus1 = "bus #%d" % _MISSING_BUS_COUNT
                 _MISSING_BUS_COUNT += 1
-                result[bus1] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
+                result[bus1] = BusData(missing=True)
                 missing1 = True
-            result[bus0]["links"].append([link, bus1, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, bidirectional, True, missing0 or missing1, False])
+            result[bus0].links.append(LinkData(name=link, bus_to=bus1, carrier=carrier, p_nom_extendable=p_nom_extendable, p_nom=p_nom, efficiency=efficiency, capital_cost=capital_cost, marginal_cost=marginal_cost, p_nom_opt=p_nom_opt, p0_time_series=p0_time_series, p1_time_series=p1_time_series, bidirectional=bidirectional, direction=True, missing=missing0 or missing1))
             if focus:
-                result[bus1]["links"].append([link, bus0, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, bidirectional, False, missing0 or missing1, False])
+                result[bus1].links.append(LinkData(name=link, bus_to=bus0, carrier=carrier, p_nom_extendable=p_nom_extendable, p_nom=p_nom, efficiency=efficiency, capital_cost=capital_cost, marginal_cost=marginal_cost, p_nom_opt=p_nom_opt, p0_time_series=p0_time_series, p1_time_series=p1_time_series, bidirectional=bidirectional, direction=False, missing=missing0 or missing1))
 
         else:   # multi-link
 
@@ -419,7 +566,7 @@ def _get_components(network, focus, log, log_info, log_warning):
                 bus_value, bus_efficiency = value
                 if bus_value:
                     if bus_value in result:
-                        if result[bus_value]["missing"]:
+                        if result[bus_value].missing:
                             if log or log_warning:
                                 print("[WAR] Link '%s' connects to bus '%s' (%s) which does not exist" % (links.index[i], bus_value, key))
                             if key != "bus0":
@@ -427,7 +574,7 @@ def _get_components(network, focus, log, log_info, log_warning):
                     else:
                         if log or log_warning:
                             print("[WAR] Link '%s' connects to bus '%s' (%s) which does not exist" % (links.index[i], bus_value, key))
-                        result[bus_value] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
+                        result[bus_value] = BusData(missing=True)
                         if key != "bus0":
                             missing += 1
                 else:
@@ -435,7 +582,7 @@ def _get_components(network, focus, log, log_info, log_warning):
                         print("[WAR] Link '%s' does not have %s specified" % (links.index[i], key))
                     bus_value = "bus #%d" % _MISSING_BUS_COUNT
                     _MISSING_BUS_COUNT += 1
-                    result[bus_value] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
+                    result[bus_value] = BusData(missing=True)
                     value[0] = bus_value
                     if key != "bus0":
                         missing += 1
@@ -451,7 +598,7 @@ def _get_components(network, focus, log, log_info, log_warning):
             p_nom_opt = links.p_nom_opt.iloc[i]
             p0_time_series = _format_series(links_t.p0[link]) if links_t and link in links_t.p0 else "N/A"
             bus0_value, bus0_efficiency = specified_buses["bus0"]
-            index = len(result[bus0_value]["multi_link_trunks"])
+            index = len(result[bus0_value].multi_link_trunks)
             bus_to = []
             bus_to_efficiencies = []
             for key, value in specified_buses.items():
@@ -461,10 +608,10 @@ def _get_components(network, focus, log, log_info, log_warning):
                     bus_to_efficiencies.append("Efficiency: %.2f (%s)" % (bus_efficiency, key))
                     px = "p%s" % key[3:]
                     px_time_series = _format_series(links_t[px][link]) if links_t and px in links_t and link in links_t[px] else "N/A"
-                    result[bus0_value]["multi_link_branches"].append([link, bus_value, key, carrier, p_nom_extendable, p_nom, bus_efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, px, px_time_series, index, True, False])
+                    result[bus0_value].multi_link_branches.append(MultiLinkBranchData(name=link, bus_to=bus_value, bus_value=key, carrier=carrier, p_nom_extendable=p_nom_extendable, p_nom=p_nom, efficiency=bus_efficiency, capital_cost=capital_cost, marginal_cost=marginal_cost, p_nom_opt=p_nom_opt, p0_time_series=p0_time_series, px=px, px_time_series=px_time_series, index=index, direction=True))
                     if focus:
-                        result[bus_value]["multi_link_branches"].append([link, bus0_value, key, carrier, p_nom_extendable, p_nom, bus_efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, px, px_time_series, index, False, False])
-            result[bus0_value]["multi_link_trunks"].append([link, bus_to, bus_to_efficiencies, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, len(specified_buses) - 1, missing, False])
+                        result[bus_value].multi_link_branches.append(MultiLinkBranchData(name=link, bus_to=bus0_value, bus_value=key, carrier=carrier, p_nom_extendable=p_nom_extendable, p_nom=p_nom, efficiency=bus_efficiency, capital_cost=capital_cost, marginal_cost=marginal_cost, p_nom_opt=p_nom_opt, p0_time_series=p0_time_series, px=px, px_time_series=px_time_series, index=index, direction=False))
+            result[bus0_value].multi_link_trunks.append(MultiLinkTrunkData(name=link, bus_to=bus_to, bus_to_efficiencies=bus_to_efficiencies, carrier=carrier, p_nom_extendable=p_nom_extendable, p_nom=p_nom, capital_cost=capital_cost, marginal_cost=marginal_cost, p_nom_opt=p_nom_opt, p0_time_series=p0_time_series, count=len(specified_buses) - 1, missing_count=missing))
 
 
     # get lines from (PyPSA) network
@@ -485,43 +632,43 @@ def _get_components(network, focus, log, log_info, log_warning):
         p1_time_series = _format_series(lines_t.p1[line]) if lines_t and line in lines_t.p1 else "N/A"
         if bus0:
             if bus0 in result:
-                if result[bus0]["missing"]:
+                if result[bus0].missing:
                     if log or log_warning:
                         print("[WAR] Line '%s' connects to bus '%s' (bus0) which does not exist" % (line, bus0))
-                missing0 = result[bus0]["missing"]
+                missing0 = result[bus0].missing
             else:
                 if log or log_warning:
                     print("[WAR] Line '%s' connects to bus '%s' (bus0) which does not exist" % (line, bus0))
-                result[bus0] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
+                result[bus0] = BusData(missing=True)
                 missing0 = True
         else:
             if log or log_warning:
                 print("[WAR] Line '%s' does not have bus0 specified" % line)
             bus0 = "bus #%d" % _MISSING_BUS_COUNT
             _MISSING_BUS_COUNT += 1
-            result[bus0] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
+            result[bus0] = BusData(missing=True)
             missing0 = True
         if bus1:
             if bus1 in result:
-                if result[bus1]["missing"]:
+                if result[bus1].missing:
                     if log or log_warning:
                         print("[WAR] Line '%s' connects to bus '%s' (bus1) which does not exist" % (line, bus1))
-                missing1 = result[bus1]["missing"]
+                missing1 = result[bus1].missing
             else:
                 if log or log_warning:
                     print("[WAR] Line '%s' connects to bus '%s' (bus1) which does not exist" % (line, bus1))
-                result[bus1] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
+                result[bus1] = BusData(missing=True)
                 missing1 = True
         else:
             if log or log_warning:
                 print("[WAR] Line '%s' does not have bus1 specified" % line)
             bus1 = "bus #%d" % _MISSING_BUS_COUNT
             _MISSING_BUS_COUNT += 1
-            result[bus1] = {"generators": list(), "loads": list(), "stores": list(), "storage_units": list(), "links": list(), "multi_link_trunks": list(), "multi_link_branches": list(), "lines": list(), "generators_count": 0, "loads_count": 0, "stores_count": 0, "storage_units_count": 0, "incoming_links_count": 0, "outgoing_links_count": 0, "lines_count": 0, "missing": True, "selected": False, "carrier": "", "unit": "", "p_time_series": ""}
+            result[bus1] = BusData(missing=True)
             missing1 = True
-        result[bus0]["lines"].append([line, bus1, carrier, s_nom_extendable, s_nom, capital_cost, s_nom_opt, p0_time_series, p1_time_series, True, missing0 or missing1, False])
+        result[bus0].lines.append(LineData(name=line, bus1=bus1, carrier=carrier, s_nom_extendable=s_nom_extendable, s_nom=s_nom, capital_cost=capital_cost, s_nom_opt=s_nom_opt, p0_time_series=p0_time_series, p1_time_series=p1_time_series, direction=True, missing=missing0 or missing1))
         if focus:
-            result[bus1]["lines"].append([line, bus0, carrier, s_nom_extendable, s_nom, capital_cost, s_nom_opt, p0_time_series, p1_time_series, False, missing0 or missing1, False])
+            result[bus1].lines.append(LineData(name=line, bus1=bus0, carrier=carrier, s_nom_extendable=s_nom_extendable, s_nom=s_nom, capital_cost=capital_cost, s_nom_opt=s_nom_opt, p0_time_series=p0_time_series, p1_time_series=p1_time_series, direction=False, missing=missing0 or missing1))
 
 
     return result
@@ -572,155 +719,146 @@ def _process_components(buses, bus_filter, generator_filter, load_filter, store_
     for bus, values0 in buses.items():
 
         # process bus
-        if (not values0["missing"] or broken_missing) and (not bus_filter or bus_filter.match(bus)) and (not carrier_filter or carrier_filter.match(values0["carrier"])):
+        if (not values0.missing or broken_missing) and (not bus_filter or bus_filter.match(bus)) and (not carrier_filter or carrier_filter.match(values0.carrier)):
             if carrier_color:
-                carrier = values0["carrier"]
+                carrier = values0.carrier
                 if carrier and carrier not in carriers:
                     carriers[carrier] = None
-            values0["selected"] = True
+            values0.selected = True
 
 
         # process generators (attached to the bus)
-        generators = values0["generators"]
-        for values1 in generators:
-            generator, carrier, unit, p_nom_extendable, p_nom, p_set, efficiency, capital_cost, marginal_cost, p_nom_opt, p_time_series, selected = values1
-            if values0["selected"] and (not generator_filter or generator_filter.match(generator)) and (not carrier_filter or carrier_filter.match(carrier)):
+        generators = values0.generators
+        for gen in generators:
+            if values0.selected and (not generator_filter or generator_filter.match(gen.name)) and (not carrier_filter or carrier_filter.match(gen.carrier)):
                 if carrier_color:
-                    if carrier and carrier not in carriers:
-                        carriers[carrier] = None
-                values1[-1] = True
-                buses[bus]["generators_count"] += 1
+                    if gen.carrier and gen.carrier not in carriers:
+                        carriers[gen.carrier] = None
+                gen.selected = True
+                buses[bus].generators_count += 1
             elif context:
-                buses[bus]["generators_count"] += 1
+                buses[bus].generators_count += 1
 
 
         # process loads (attached to the bus)
-        loads = values0["loads"]
-        for values1 in loads:
-            load, carrier, unit, p_set, selected = values1
-            if values0["selected"] and (not load_filter or load_filter.match(load)) and (not carrier_filter or carrier_filter.match(carrier)):
+        loads = values0.loads
+        for ld in loads:
+            if values0.selected and (not load_filter or load_filter.match(ld.name)) and (not carrier_filter or carrier_filter.match(ld.carrier)):
                 if carrier_color:
-                    if carrier and carrier not in carriers:
-                        carriers[carrier] = None
-                values1[-1] = True
-                buses[bus]["loads_count"] += 1
+                    if ld.carrier and ld.carrier not in carriers:
+                        carriers[ld.carrier] = None
+                ld.selected = True
+                buses[bus].loads_count += 1
             elif context:
-                buses[bus]["loads_count"] += 1
+                buses[bus].loads_count += 1
 
 
         # process stores (attached to the bus)
-        stores = values0["stores"]
-        for values1 in stores:
-            store, carrier, unit, e_nom_extendable, e_nom, p_set, e_cyclic, capital_cost, marginal_cost, e_nom_opt, e_time_series, p_time_series, selected = values1
-            if values0["selected"] and (not store_filter or store_filter.match(store)) and (not carrier_filter or carrier_filter.match(carrier)):
+        stores = values0.stores
+        for st in stores:
+            if values0.selected and (not store_filter or store_filter.match(st.name)) and (not carrier_filter or carrier_filter.match(st.carrier)):
                 if carrier_color:
-                    if carrier and carrier not in carriers:
-                        carriers[carrier] = None
-                values1[-1] = True
-                buses[bus]["stores_count"] += 1
+                    if st.carrier and st.carrier not in carriers:
+                        carriers[st.carrier] = None
+                st.selected = True
+                buses[bus].stores_count += 1
             elif context:
-                buses[bus]["stores_count"] += 1
+                buses[bus].stores_count += 1
 
 
         # process storage units (attached to the bus)
-        storage_units = values0["storage_units"]
-        for values1 in storage_units:
-            storage_unit, carrier, unit, p_nom_extendable, p_nom, p_set, cyclic_state_charge, capital_cost, marginal_cost, p_nom_opt, p_time_series, selected = values1
-            if values0["selected"] and (not storage_unit_filter or storage_unit_filter.match(storage_unit)) and (not carrier_filter or carrier_filter.match(carrier)):
+        storage_units = values0.storage_units
+        for su in storage_units:
+            if values0.selected and (not storage_unit_filter or storage_unit_filter.match(su.name)) and (not carrier_filter or carrier_filter.match(su.carrier)):
                 if carrier_color:
-                    if carrier and carrier not in carriers:
-                        carriers[carrier] = None
-                values1[-1] = True
-                buses[bus]["storage_units_count"] += 1
+                    if su.carrier and su.carrier not in carriers:
+                        carriers[su.carrier] = None
+                su.selected = True
+                buses[bus].storage_units_count += 1
             elif context:
-                buses[bus]["storage_units_count"] += 1
+                buses[bus].storage_units_count += 1
 
 
         # process links (attached to the bus)
-        links = values0["links"]
-        for values1 in links:
-            link, bus_to, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, bidirectional, direction, missing, selected = values1
-            if not missing or broken_missing:
-                if values0["selected"] and (not bus_filter or bus_filter.match(bus_to)) and (not link_filter or link_filter.match(link)) and (not carrier_filter or carrier_filter.match(carrier)):
-                    values1[-1] = True
-                if values1[-1] or context:
-                    if bidirectional:
-                        buses[bus]["incoming_links_count"] += 1
-                        buses[bus]["outgoing_links_count"] += 1
-                        buses[bus_to]["incoming_links_count"] += 1
-                        buses[bus_to]["outgoing_links_count"] += 1
-                    elif negative_efficiency or efficiency >= 0:
-                        if direction:
-                            buses[bus]["outgoing_links_count"] += 1
-                            buses[bus_to]["incoming_links_count"] += 1
+        links = values0.links
+        for lnk in links:
+            if not lnk.missing or broken_missing:
+                if values0.selected and (not bus_filter or bus_filter.match(lnk.bus_to)) and (not link_filter or link_filter.match(lnk.name)) and (not carrier_filter or carrier_filter.match(lnk.carrier)):
+                    lnk.selected = True
+                if lnk.selected or context:
+                    if lnk.bidirectional:
+                        buses[bus].incoming_links_count += 1
+                        buses[bus].outgoing_links_count += 1
+                        buses[lnk.bus_to].incoming_links_count += 1
+                        buses[lnk.bus_to].outgoing_links_count += 1
+                    elif negative_efficiency or lnk.efficiency >= 0:
+                        if lnk.direction:
+                            buses[bus].outgoing_links_count += 1
+                            buses[lnk.bus_to].incoming_links_count += 1
                         else:
-                            buses[bus]["incoming_links_count"] += 1
-                            buses[bus_to]["outgoing_links_count"] += 1
+                            buses[bus].incoming_links_count += 1
+                            buses[lnk.bus_to].outgoing_links_count += 1
                     else:
-                        if direction:
-                            buses[bus]["incoming_links_count"] += 1
-                            buses[bus_to]["outgoing_links_count"] += 1
+                        if lnk.direction:
+                            buses[bus].incoming_links_count += 1
+                            buses[lnk.bus_to].outgoing_links_count += 1
                         else:
-                            buses[bus]["outgoing_links_count"] += 1
-                            buses[bus_to]["incoming_links_count"] += 1
+                            buses[bus].outgoing_links_count += 1
+                            buses[lnk.bus_to].incoming_links_count += 1
 
 
         # process multi-link trunks (attached to the bus)
-        multi_link_trunks = values0["multi_link_trunks"]
-        multi_link_branches = values0["multi_link_branches"]
-        for values1 in multi_link_trunks:
-            link_trunk, bus_to, bus_to_efficiencies, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, count, missing, selected = values1
-            not_missing = count - missing
+        multi_link_trunks = values0.multi_link_trunks
+        multi_link_branches = values0.multi_link_branches
+        for trunk in multi_link_trunks:
+            not_missing = trunk.count - trunk.missing_count
             if not_missing or broken_missing:
-                if values0["selected"] and (not link_filter or link_filter.match(link_trunk)) and (not carrier_filter or carrier_filter.match(carrier)):
+                if values0.selected and (not link_filter or link_filter.match(trunk.name)) and (not carrier_filter or carrier_filter.match(trunk.carrier)):
                     if bus_filter:
-                        for values2 in multi_link_branches:
-                            link_branch, bus_to, bus_value, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, px, px_time_series, index, direction, selected = values2
-                            if link_trunk == link_branch:
-                                if not values0["missing"] and not buses[bus_to]["missing"] or broken_missing:
-                                    if bus_filter.match(bus_to):
-                                        values1[-1] = True
+                        for branch in multi_link_branches:
+                            if trunk.name == branch.name:
+                                if not values0.missing and not buses[branch.bus_to].missing or broken_missing:
+                                    if bus_filter.match(branch.bus_to):
+                                        trunk.selected = True
                                         break
                     else:
-                        values1[-1] = True
+                        trunk.selected = True
 
 
         # process multi-link branches (attached to the bus)
-        for values1 in multi_link_branches:
-            link, bus_to, bus_value, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, px, px_time_series, index, direction, selected = values1
-            if not values0["missing"] and not buses[bus_to]["missing"] or broken_missing:
-                if values0["selected"] and (not bus_filter or bus_filter.match(bus_to)) and (not link_filter or link_filter.match(link)) and (not carrier_filter or carrier_filter.match(carrier)):
-                    values1[-1] = True
-                if values1[-1] or context:
-                    if negative_efficiency or efficiency >= 0:
-                        if direction:
-                            buses[bus]["outgoing_links_count"] += 1
-                            buses[bus_to]["incoming_links_count"] += 1
+        for branch in multi_link_branches:
+            if not values0.missing and not buses[branch.bus_to].missing or broken_missing:
+                if values0.selected and (not bus_filter or bus_filter.match(branch.bus_to)) and (not link_filter or link_filter.match(branch.name)) and (not carrier_filter or carrier_filter.match(branch.carrier)):
+                    branch.selected = True
+                if branch.selected or context:
+                    if negative_efficiency or branch.efficiency >= 0:
+                        if branch.direction:
+                            buses[bus].outgoing_links_count += 1
+                            buses[branch.bus_to].incoming_links_count += 1
                         else:
-                            buses[bus]["incoming_links_count"] += 1
-                            buses[bus_to]["outgoing_links_count"] += 1
+                            buses[bus].incoming_links_count += 1
+                            buses[branch.bus_to].outgoing_links_count += 1
                     else:
-                        if direction:
-                            buses[bus]["incoming_links_count"] += 1
-                            buses[bus_to]["outgoing_links_count"] += 1
+                        if branch.direction:
+                            buses[bus].incoming_links_count += 1
+                            buses[branch.bus_to].outgoing_links_count += 1
                         else:
-                            buses[bus]["outgoing_links_count"] += 1
-                            buses[bus_to]["incoming_links_count"] += 1
+                            buses[bus].outgoing_links_count += 1
+                            buses[branch.bus_to].incoming_links_count += 1
 
 
         # process lines (attached to the bus)
-        lines = values0["lines"]
-        for values1 in lines:
-            line, bus1, carrier, s_nom_extendable, s_nom, capital_cost, s_nom_opt, p0_time_series, p1_time_series, direction, missing, selected = values1
-            if not missing or broken_missing:
-                if values0["selected"] and (not bus_filter or bus_filter.match(bus_to)) and (not line_filter or line_filter.match(line)) and (not carrier_filter or carrier_filter.match(carrier)):
+        lines = values0.lines
+        for ln in lines:
+            if not ln.missing or broken_missing:
+                if values0.selected and (not bus_filter or bus_filter.match(ln.bus1)) and (not line_filter or line_filter.match(ln.name)) and (not carrier_filter or carrier_filter.match(ln.carrier)):
                     if carrier_color:
-                        if carrier and carrier not in carriers:
-                            carriers[carrier] = None
-                    values1[-1] = True
-                if values1[-1] or context:
-                    buses[bus]["lines_count"] += 1
-                    buses[bus1]["lines_count"] += 1
+                        if ln.carrier and ln.carrier not in carriers:
+                            carriers[ln.carrier] = None
+                    ln.selected = True
+                if ln.selected or context:
+                    buses[bus].lines_count += 1
+                    buses[ln.bus1].lines_count += 1
 
 
     return carriers
@@ -818,227 +956,227 @@ def _represent_components(buses, carriers, negative_efficiency, broken_missing, 
     for bus, values in buses.items():
 
         # represent bus in DOT
-        if values["missing"]:
-            if values["selected"]:
-                result_buses.append(missing_bus_representation % (bus, TEXT_COLOR, html.escape(bus), bus, buses[bus]["generators_count"], buses[bus]["loads_count"], buses[bus]["stores_count"], buses[bus]["storage_units_count"], buses[bus]["incoming_links_count"], buses[bus]["outgoing_links_count"], buses[bus]["lines_count"], values["unit"], BUS_MINIMUM_WIDTH, BUS_THICKNESS, BROKEN_MISSING_COLOR))
+        if values.missing:
+            if values.selected:
+                result_buses.append(missing_bus_representation % (bus, TEXT_COLOR, html.escape(bus), bus, values.generators_count, values.loads_count, values.stores_count, values.storage_units_count, values.incoming_links_count, values.outgoing_links_count, values.lines_count, values.unit, BUS_MINIMUM_WIDTH, BUS_THICKNESS, BROKEN_MISSING_COLOR))
             elif context and broken_missing:
-                result_buses.append(missing_bus_representation % (bus, FADED_TEXT_COLOR, html.escape(bus), bus, buses[bus]["generators_count"], buses[bus]["loads_count"], buses[bus]["stores_count"], buses[bus]["storage_units_count"], buses[bus]["incoming_links_count"], buses[bus]["outgoing_links_count"], buses[bus]["lines_count"], values["unit"], BUS_MINIMUM_WIDTH, BUS_THICKNESS, FADED_COMPONENT_COLOR))
+                result_buses.append(missing_bus_representation % (bus, FADED_TEXT_COLOR, html.escape(bus), bus, values.generators_count, values.loads_count, values.stores_count, values.storage_units_count, values.incoming_links_count, values.outgoing_links_count, values.lines_count, values.unit, BUS_MINIMUM_WIDTH, BUS_THICKNESS, FADED_COMPONENT_COLOR))
         else:
-            if values["selected"]:
-                bus_color = carriers[values["carrier"]] if values["carrier"] in carriers else BUS_COLOR
-                result_buses.append(bus_representation % (bus, TEXT_COLOR, html.escape(bus), bus, values["carrier"], values["unit"], buses[bus]["generators_count"], buses[bus]["loads_count"], buses[bus]["stores_count"], buses[bus]["storage_units_count"], buses[bus]["incoming_links_count"], buses[bus]["outgoing_links_count"], buses[bus]["lines_count"], values["p_time_series"], values["unit"], BUS_MINIMUM_WIDTH, BUS_THICKNESS, bus_color))
+            if values.selected:
+                bus_color = carriers[values.carrier] if values.carrier in carriers else BUS_COLOR
+                result_buses.append(bus_representation % (bus, TEXT_COLOR, html.escape(bus), bus, values.carrier, values.unit, values.generators_count, values.loads_count, values.stores_count, values.storage_units_count, values.incoming_links_count, values.outgoing_links_count, values.lines_count, values.p_time_series, values.unit, BUS_MINIMUM_WIDTH, BUS_THICKNESS, bus_color))
             elif context:
-                result_buses.append(bus_representation % (bus, FADED_TEXT_COLOR, html.escape(bus), bus, values["carrier"], values["unit"], buses[bus]["generators_count"], buses[bus]["loads_count"], buses[bus]["stores_count"], buses[bus]["storage_units_count"], buses[bus]["incoming_links_count"], buses[bus]["outgoing_links_count"], buses[bus]["lines_count"], values["p_time_series"], values["unit"], BUS_MINIMUM_WIDTH, BUS_THICKNESS, FADED_COMPONENT_COLOR))
+                result_buses.append(bus_representation % (bus, FADED_TEXT_COLOR, html.escape(bus), bus, values.carrier, values.unit, values.generators_count, values.loads_count, values.stores_count, values.storage_units_count, values.incoming_links_count, values.outgoing_links_count, values.lines_count, values.p_time_series, values.unit, BUS_MINIMUM_WIDTH, BUS_THICKNESS, FADED_COMPONENT_COLOR))
 
 
         # represent generators (attached to the bus) in DOT
-        generators = values["generators"]
-        for generator, carrier, unit, p_nom_extendable, p_nom, p_set, efficiency, capital_cost, marginal_cost, p_nom_opt, p_time_series, selected in generators:
-            if selected:
-                generator_color = carriers[carrier] if carrier in carriers else GENERATOR_COLOR
-                result_generators.append(generator_representation % (generator, TEXT_COLOR, html.escape(generator), generator, bus, carrier, p_nom_extendable, p_nom, unit, p_set, unit, efficiency, capital_cost, unit, marginal_cost, unit, p_nom_opt, unit, p_time_series, unit, GENERATOR_MINIMUM_WIDTH, GENERATOR_THICKNESS, generator_color, generator, bus, LINK_THICKNESS, generator_color))
-            elif context and (not values["missing"] or broken_missing):
-                result_generators.append(generator_representation % (generator, FADED_TEXT_COLOR, html.escape(generator), generator, bus, carrier, p_nom_extendable, p_nom, unit, p_set, unit, efficiency, capital_cost, unit, marginal_cost, unit, p_nom_opt, unit, p_time_series, unit, GENERATOR_MINIMUM_WIDTH, GENERATOR_THICKNESS, FADED_COMPONENT_COLOR, generator, bus, LINK_THICKNESS, FADED_COMPONENT_COLOR))
+        generators = values.generators
+        for gen in generators:
+            if gen.selected:
+                generator_color = carriers[gen.carrier] if gen.carrier in carriers else GENERATOR_COLOR
+                result_generators.append(generator_representation % (gen.name, TEXT_COLOR, html.escape(gen.name), gen.name, bus, gen.carrier, gen.p_nom_extendable, gen.p_nom, gen.unit, gen.p_set, gen.unit, gen.efficiency, gen.capital_cost, gen.unit, gen.marginal_cost, gen.unit, gen.p_nom_opt, gen.unit, gen.p_time_series, gen.unit, GENERATOR_MINIMUM_WIDTH, GENERATOR_THICKNESS, generator_color, gen.name, bus, LINK_THICKNESS, generator_color))
+            elif context and (not values.missing or broken_missing):
+                result_generators.append(generator_representation % (gen.name, FADED_TEXT_COLOR, html.escape(gen.name), gen.name, bus, gen.carrier, gen.p_nom_extendable, gen.p_nom, gen.unit, gen.p_set, gen.unit, gen.efficiency, gen.capital_cost, gen.unit, gen.marginal_cost, gen.unit, gen.p_nom_opt, gen.unit, gen.p_time_series, gen.unit, GENERATOR_MINIMUM_WIDTH, GENERATOR_THICKNESS, FADED_COMPONENT_COLOR, gen.name, bus, LINK_THICKNESS, FADED_COMPONENT_COLOR))
 
 
         # represent loads (attached to the bus) in DOT
-        loads = values["loads"]
-        for load, carrier, unit, p_set, selected in loads:
-            if selected:
-                load_color = carriers[carrier] if carrier in carriers else LOAD_COLOR
-                result_loads.append(load_representation % (load, TEXT_COLOR, html.escape(load), load, bus, carrier, p_set, unit, LOAD_MINIMUM_WIDTH, LOAD_MINIMUM_HEIGHT, LOAD_THICKNESS, load_color, bus, load, LINK_THICKNESS, load_color))
-            elif context and (not values["missing"] or broken_missing):
-                result_loads.append(load_representation % (load, FADED_TEXT_COLOR, html.escape(load), load, bus, carrier, p_set, unit, LOAD_MINIMUM_WIDTH, LOAD_MINIMUM_HEIGHT, LOAD_THICKNESS, FADED_COMPONENT_COLOR, bus, load, LINK_THICKNESS, FADED_COMPONENT_COLOR))
+        loads = values.loads
+        for ld in loads:
+            if ld.selected:
+                load_color = carriers[ld.carrier] if ld.carrier in carriers else LOAD_COLOR
+                result_loads.append(load_representation % (ld.name, TEXT_COLOR, html.escape(ld.name), ld.name, bus, ld.carrier, ld.p_set, ld.unit, LOAD_MINIMUM_WIDTH, LOAD_MINIMUM_HEIGHT, LOAD_THICKNESS, load_color, bus, ld.name, LINK_THICKNESS, load_color))
+            elif context and (not values.missing or broken_missing):
+                result_loads.append(load_representation % (ld.name, FADED_TEXT_COLOR, html.escape(ld.name), ld.name, bus, ld.carrier, ld.p_set, ld.unit, LOAD_MINIMUM_WIDTH, LOAD_MINIMUM_HEIGHT, LOAD_THICKNESS, FADED_COMPONENT_COLOR, bus, ld.name, LINK_THICKNESS, FADED_COMPONENT_COLOR))
 
 
         # represent stores (attached to the bus) in DOT
-        stores = values["stores"]
-        for store, carrier, unit, e_nom_extendable, e_nom, p_set, e_cyclic, capital_cost, marginal_cost, e_nom_opt, e_time_series, p_time_series, selected in stores:
-            if selected:
-                store_color = carriers[carrier] if carrier in carriers else STORE_COLOR
-                result_stores.append(store_representation % (store, TEXT_COLOR, html.escape(store), store, bus, carrier, e_nom_extendable, e_nom, unit, p_set, unit, e_cyclic, capital_cost, unit, marginal_cost, unit, e_nom_opt, unit, e_time_series, unit, p_time_series, unit, STORE_MINIMUM_WIDTH, STORE_THICKNESS, store_color, bus, store, LINK_THICKNESS, store_color))
-            elif context and (not values["missing"] or broken_missing):
-                result_stores.append(store_representation % (store, FADED_TEXT_COLOR, html.escape(store), store, bus, carrier, e_nom_extendable, e_nom, unit, p_set, unit, e_cyclic, capital_cost, unit, marginal_cost, unit, e_nom_opt, unit, e_time_series, unit, p_time_series, unit, STORE_MINIMUM_WIDTH, STORE_THICKNESS, FADED_COMPONENT_COLOR, bus, store, LINK_THICKNESS, FADED_COMPONENT_COLOR))
+        stores = values.stores
+        for st in stores:
+            if st.selected:
+                store_color = carriers[st.carrier] if st.carrier in carriers else STORE_COLOR
+                result_stores.append(store_representation % (st.name, TEXT_COLOR, html.escape(st.name), st.name, bus, st.carrier, st.e_nom_extendable, st.e_nom, st.unit, st.p_set, st.unit, st.e_cyclic, st.capital_cost, st.unit, st.marginal_cost, st.unit, st.e_nom_opt, st.unit, st.e_time_series, st.unit, st.p_time_series, st.unit, STORE_MINIMUM_WIDTH, STORE_THICKNESS, store_color, bus, st.name, LINK_THICKNESS, store_color))
+            elif context and (not values.missing or broken_missing):
+                result_stores.append(store_representation % (st.name, FADED_TEXT_COLOR, html.escape(st.name), st.name, bus, st.carrier, st.e_nom_extendable, st.e_nom, st.unit, st.p_set, st.unit, st.e_cyclic, st.capital_cost, st.unit, st.marginal_cost, st.unit, st.e_nom_opt, st.unit, st.e_time_series, st.unit, st.p_time_series, st.unit, STORE_MINIMUM_WIDTH, STORE_THICKNESS, FADED_COMPONENT_COLOR, bus, st.name, LINK_THICKNESS, FADED_COMPONENT_COLOR))
 
 
         # represent storage units (attached to the bus) in DOT
-        storage_units = values["storage_units"]
-        for storage_unit, carrier, unit, p_nom_extendable, p_nom, p_set, cyclic_state_charge, capital_cost, marginal_cost, p_nom_opt, p_time_series, selected in storage_units:
-            if selected:
-                storage_unit_color = carriers[carrier] if carrier in carriers else STORAGE_UNIT_COLOR
-                result_storage_units.append(storage_unit_representation % (storage_unit, TEXT_COLOR, html.escape(storage_unit), storage_unit, bus, carrier, p_nom_extendable, p_nom, unit, p_set, unit, cyclic_state_charge, capital_cost, unit, marginal_cost, unit, p_nom_opt, unit, p_time_series, unit, STORAGE_UNIT_MINIMUM_WIDTH, STORAGE_UNIT_THICKNESS, storage_unit_color, bus, storage_unit, LINK_THICKNESS, storage_unit_color))
-            elif context and (not values["missing"] or broken_missing):
-                result_storage_units.append(storage_unit_representation % (storage_unit, FADED_TEXT_COLOR, html.escape(storage_unit), storage_unit, bus, carrier, p_nom_extendable, p_nom, unit, p_set, unit, cyclic_state_charge, capital_cost, unit, marginal_cost, unit, p_nom_opt, unit, p_time_series, unit, STORAGE_UNIT_MINIMUM_WIDTH, STORAGE_UNIT_THICKNESS, FADED_COMPONENT_COLOR, bus, storage_unit, LINK_THICKNESS, FADED_COMPONENT_COLOR))
+        storage_units = values.storage_units
+        for su in storage_units:
+            if su.selected:
+                storage_unit_color = carriers[su.carrier] if su.carrier in carriers else STORAGE_UNIT_COLOR
+                result_storage_units.append(storage_unit_representation % (su.name, TEXT_COLOR, html.escape(su.name), su.name, bus, su.carrier, su.p_nom_extendable, su.p_nom, su.unit, su.p_set, su.unit, su.cyclic_state_charge, su.capital_cost, su.unit, su.marginal_cost, su.unit, su.p_nom_opt, su.unit, su.p_time_series, su.unit, STORAGE_UNIT_MINIMUM_WIDTH, STORAGE_UNIT_THICKNESS, storage_unit_color, bus, su.name, LINK_THICKNESS, storage_unit_color))
+            elif context and (not values.missing or broken_missing):
+                result_storage_units.append(storage_unit_representation % (su.name, FADED_TEXT_COLOR, html.escape(su.name), su.name, bus, su.carrier, su.p_nom_extendable, su.p_nom, su.unit, su.p_set, su.unit, su.cyclic_state_charge, su.capital_cost, su.unit, su.marginal_cost, su.unit, su.p_nom_opt, su.unit, su.p_time_series, su.unit, STORAGE_UNIT_MINIMUM_WIDTH, STORAGE_UNIT_THICKNESS, FADED_COMPONENT_COLOR, bus, su.name, LINK_THICKNESS, FADED_COMPONENT_COLOR))
 
         # represent links (attached to the bus) in DOT
-        links = values["links"]
-        for link, bus_to, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, bidirectional, direction, missing, selected in links:
-            if missing:
+        links = values.links
+        for lnk in links:
+            if lnk.missing:
                 if broken_missing:
-                    if selected:
-                        if bidirectional:
-                            if direction:
-                                result_links.append(broken_bidirectional_link_representation % (bus, bus_to, TEXT_COLOR, html.escape(link), "%s (broken)" % link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                    if lnk.selected:
+                        if lnk.bidirectional:
+                            if lnk.direction:
+                                result_links.append(broken_bidirectional_link_representation % (bus, lnk.bus_to, TEXT_COLOR, html.escape(lnk.name), "%s (broken)" % lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.capital_cost, lnk.marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                             else:
-                                result_links.append(broken_bidirectional_link_representation % (bus_to, bus, TEXT_COLOR, html.escape(link), "%s (broken)" % link, "%s (bus0)" % bus_to, "%s (bus1)" % bus, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
-                        elif negative_efficiency or efficiency >= 0:
-                            if direction:
-                                result_links.append(broken_link_representation % (bus, bus_to, TEXT_COLOR, html.escape(link), "%s (broken)" % link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, "p0", "p1", LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                                result_links.append(broken_bidirectional_link_representation % (lnk.bus_to, bus, TEXT_COLOR, html.escape(lnk.name), "%s (broken)" % lnk.name, "%s (bus0)" % lnk.bus_to, "%s (bus1)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.capital_cost, lnk.marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                        elif negative_efficiency or lnk.efficiency >= 0:
+                            if lnk.direction:
+                                result_links.append(broken_link_representation % (bus, lnk.bus_to, TEXT_COLOR, html.escape(lnk.name), "%s (broken)" % lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, "p0", "p1", LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                             else:
-                                result_links.append(broken_link_representation % (bus_to, bus, TEXT_COLOR, html.escape(link), "%s (broken)" % link, "%s (bus0)" % bus_to, "%s (bus1)" % bus, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                                result_links.append(broken_link_representation % (lnk.bus_to, bus, TEXT_COLOR, html.escape(lnk.name), "%s (broken)" % lnk.name, "%s (bus0)" % lnk.bus_to, "%s (bus1)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
-                            if direction:
-                                result_links.append(broken_link_representation % (bus_to, bus, TEXT_COLOR, html.escape(link), "%s (broken & inverted)" % link, "%s (bus1)" % bus_to, "%s (bus0)" % bus, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, "p1", "p0", LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                            if lnk.direction:
+                                result_links.append(broken_link_representation % (lnk.bus_to, bus, TEXT_COLOR, html.escape(lnk.name), "%s (broken & inverted)" % lnk.name, "%s (bus1)" % lnk.bus_to, "%s (bus0)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, -lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, "p1", "p0", LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                             else:
-                                result_links.append(broken_link_representation % (bus, bus_to, TEXT_COLOR, html.escape(link), "%s (broken & inverted)" % link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                                result_links.append(broken_link_representation % (bus, lnk.bus_to, TEXT_COLOR, html.escape(lnk.name), "%s (broken & inverted)" % lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, -lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                     elif context:
-                        if bidirectional:
-                            if direction:
-                                result_links.append(broken_bidirectional_link_representation % (bus, bus_to, FADED_TEXT_COLOR, html.escape(link), "%s (broken)" % link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                        if lnk.bidirectional:
+                            if lnk.direction:
+                                result_links.append(broken_bidirectional_link_representation % (bus, lnk.bus_to, FADED_TEXT_COLOR, html.escape(lnk.name), "%s (broken)" % lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.capital_cost, lnk.marginal_cost, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                             else:
-                                result_links.append(broken_bidirectional_link_representation % (bus_to, bus, FADED_TEXT_COLOR, html.escape(link), "%s (broken)" % link, "%s (bus0)" % bus_to, "%s (bus1)" % bus, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
-                        elif negative_efficiency or efficiency >= 0:
-                            if direction:
-                                result_links.append(broken_link_representation % (bus, bus_to, FADED_TEXT_COLOR, html.escape(link), "%s (broken)" % link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, "p0", "p1", LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                                result_links.append(broken_bidirectional_link_representation % (lnk.bus_to, bus, FADED_TEXT_COLOR, html.escape(lnk.name), "%s (broken)" % lnk.name, "%s (bus0)" % lnk.bus_to, "%s (bus1)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.capital_cost, lnk.marginal_cost, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                        elif negative_efficiency or lnk.efficiency >= 0:
+                            if lnk.direction:
+                                result_links.append(broken_link_representation % (bus, lnk.bus_to, FADED_TEXT_COLOR, html.escape(lnk.name), "%s (broken)" % lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, "p0", "p1", LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                             else:
-                                result_links.append(broken_link_representation % (bus_to, bus, FADED_TEXT_COLOR, html.escape(link), "%s (broken)" % link, "%s (bus0)" % bus_to, "%s (bus1)" % bus, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                                result_links.append(broken_link_representation % (lnk.bus_to, bus, FADED_TEXT_COLOR, html.escape(lnk.name), "%s (broken)" % lnk.name, "%s (bus0)" % lnk.bus_to, "%s (bus1)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
-                            if direction:
-                                result_links.append(broken_link_representation % (bus_to, bus, FADED_TEXT_COLOR, html.escape(link), "%s (broken & inverted)" % link, "%s (bus1)" % bus_to, "%s (bus0)" % bus, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, "p1", "p0", LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                            if lnk.direction:
+                                result_links.append(broken_link_representation % (lnk.bus_to, bus, FADED_TEXT_COLOR, html.escape(lnk.name), "%s (broken & inverted)" % lnk.name, "%s (bus1)" % lnk.bus_to, "%s (bus0)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, -lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, "p1", "p0", LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                             else:
-                                result_links.append(broken_link_representation % (bus, bus_to, FADED_TEXT_COLOR, html.escape(link), "%s (broken & inverted)" % link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                                result_links.append(broken_link_representation % (bus, lnk.bus_to, FADED_TEXT_COLOR, html.escape(lnk.name), "%s (broken & inverted)" % lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, -lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
             else:
-                if selected:
-                    if bidirectional:
-                        if direction:
-                            result_links.append(bidirectional_link_representation % (bus, bus_to, TEXT_COLOR, html.escape(link), link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                if lnk.selected:
+                    if lnk.bidirectional:
+                        if lnk.direction:
+                            result_links.append(bidirectional_link_representation % (bus, lnk.bus_to, TEXT_COLOR, html.escape(lnk.name), lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.capital_cost, lnk.marginal_cost, lnk.p_nom_opt, lnk.p0_time_series, lnk.p1_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
-                            result_links.append(bidirectional_link_representation % (bus_to, bus, TEXT_COLOR, html.escape(link), link, "%s (bus0)" % bus_to, "%s (bus1)" % bus, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
-                    elif negative_efficiency or efficiency >= 0:
-                        if direction:
-                            result_links.append(link_representation % (bus, bus_to, TEXT_COLOR, html.escape(link), link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, "p0", p0_time_series, "p1", p1_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                            result_links.append(bidirectional_link_representation % (lnk.bus_to, bus, TEXT_COLOR, html.escape(lnk.name), lnk.name, "%s (bus0)" % lnk.bus_to, "%s (bus1)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.capital_cost, lnk.marginal_cost, lnk.p_nom_opt, lnk.p0_time_series, lnk.p1_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                    elif negative_efficiency or lnk.efficiency >= 0:
+                        if lnk.direction:
+                            result_links.append(link_representation % (bus, lnk.bus_to, TEXT_COLOR, html.escape(lnk.name), lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, lnk.p_nom_opt, "p0", lnk.p0_time_series, "p1", lnk.p1_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
-                            result_links.append(link_representation % (bus_to, bus, TEXT_COLOR, html.escape(link), link, "%s (bus0)" % bus_to, "%s (bus1)" % bus, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, "p0", p0_time_series, "p1", p1_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                            result_links.append(link_representation % (lnk.bus_to, bus, TEXT_COLOR, html.escape(lnk.name), lnk.name, "%s (bus0)" % lnk.bus_to, "%s (bus1)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, lnk.p_nom_opt, "p0", lnk.p0_time_series, "p1", lnk.p1_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                     else:
-                        if direction:
-                            result_links.append(link_representation % (bus_to, bus, TEXT_COLOR, html.escape(link), "%s (inverted)" % link, "%s (bus1)" % bus_to, "%s (bus0)" % bus, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, p_nom_opt, "p1", p1_time_series, "p0", p0_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                        if lnk.direction:
+                            result_links.append(link_representation % (lnk.bus_to, bus, TEXT_COLOR, html.escape(lnk.name), "%s (inverted)" % lnk.name, "%s (bus1)" % lnk.bus_to, "%s (bus0)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, -lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, lnk.p_nom_opt, "p1", lnk.p1_time_series, "p0", lnk.p0_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
-                            result_links.append(link_representation % (bus, bus_to, TEXT_COLOR, html.escape(link), "%s (inverted)" % link, "%s (bus1)" % bus, "%s (bus0)" % bus_to, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, p_nom_opt, "p1", p1_time_series, "p0", p0_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                            result_links.append(link_representation % (bus, lnk.bus_to, TEXT_COLOR, html.escape(lnk.name), "%s (inverted)" % lnk.name, "%s (bus1)" % bus, "%s (bus0)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, -lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, lnk.p_nom_opt, "p1", lnk.p1_time_series, "p0", lnk.p0_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                 elif context:
-                    if bidirectional:
-                        if direction:
-                            result_links.append(bidirectional_link_representation % (bus, bus_to, FADED_TEXT_COLOR, html.escape(link), link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                    if lnk.bidirectional:
+                        if lnk.direction:
+                            result_links.append(bidirectional_link_representation % (bus, lnk.bus_to, FADED_TEXT_COLOR, html.escape(lnk.name), lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.capital_cost, lnk.marginal_cost, lnk.p_nom_opt, lnk.p0_time_series, lnk.p1_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
-                            result_links.append(bidirectional_link_representation % (bus_to, bus, FADED_TEXT_COLOR, html.escape(link), link, "%s (bus0)" % bus_to, "%s (bus1)" % bus, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
-                    elif negative_efficiency or efficiency >= 0:
-                        if direction:
-                            result_links.append(link_representation % (bus, bus_to, FADED_TEXT_COLOR, html.escape(link), link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, "p0", p0_time_series, "p1", p1_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                            result_links.append(bidirectional_link_representation % (lnk.bus_to, bus, FADED_TEXT_COLOR, html.escape(lnk.name), lnk.name, "%s (bus0)" % lnk.bus_to, "%s (bus1)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.capital_cost, lnk.marginal_cost, lnk.p_nom_opt, lnk.p0_time_series, lnk.p1_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                    elif negative_efficiency or lnk.efficiency >= 0:
+                        if lnk.direction:
+                            result_links.append(link_representation % (bus, lnk.bus_to, FADED_TEXT_COLOR, html.escape(lnk.name), lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, lnk.p_nom_opt, "p0", lnk.p0_time_series, "p1", lnk.p1_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
-                            result_links.append(link_representation % (bus_to, bus, FADED_TEXT_COLOR, html.escape(link), link, "%s (bus0)" % bus_to, "%s (bus1)" % bus, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, "p0", p0_time_series, "p1", p1_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                            result_links.append(link_representation % (lnk.bus_to, bus, FADED_TEXT_COLOR, html.escape(lnk.name), lnk.name, "%s (bus0)" % lnk.bus_to, "%s (bus1)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, lnk.p_nom_opt, "p0", lnk.p0_time_series, "p1", lnk.p1_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                     else:
-                        if direction:
-                            result_links.append(link_representation % (bus_to, bus, FADED_TEXT_COLOR, html.escape(link), "%s (inverted)" % link, "%s (bus1)" % bus_to, "%s (bus0)" % bus, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, p_nom_opt, "p1", p1_time_series, "p0", p0_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                        if lnk.direction:
+                            result_links.append(link_representation % (lnk.bus_to, bus, FADED_TEXT_COLOR, html.escape(lnk.name), "%s (inverted)" % lnk.name, "%s (bus1)" % lnk.bus_to, "%s (bus0)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, -lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, lnk.p_nom_opt, "p1", lnk.p1_time_series, "p0", lnk.p0_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
-                            result_links.append(link_representation % (bus, bus_to, FADED_TEXT_COLOR, html.escape(link), "%s (inverted)" % link, "%s (bus1)" % bus, "%s (bus0)" % bus_to, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                            result_links.append(link_representation % (bus, lnk.bus_to, FADED_TEXT_COLOR, html.escape(lnk.name), "%s (inverted)" % lnk.name, "%s (bus1)" % bus, "%s (bus0)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, -lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, lnk.p_nom_opt, lnk.p0_time_series, lnk.p1_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
 
 
         # represent multi-link trunks (attached to the bus) in DOT
-        multi_link_trunks = values["multi_link_trunks"]
-        for link, bus_to, bus_to_efficiencies, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, count, missing, selected in multi_link_trunks:
-            not_missing = count - missing
+        multi_link_trunks = values.multi_link_trunks
+        for trunk in multi_link_trunks:
+            not_missing = trunk.count - trunk.missing_count
             #bus_to = "1 bus (%d missing)" % missing if not_missing == 1 else "%d buses (%d missing)" % (not_missing, missing)
             if not_missing == 0:
                 if broken_missing:
-                    bus_to = "\n".join(bus_to)
-                    bus_to_efficiencies = "\n".join(bus_to_efficiencies)
-                    if selected:
-                        result_multi_link_trunks.append(multi_link_point_representation % (link, TEXT_COLOR, html.escape(link), "%s (broken)" % link, bus, bus_to, bus_to_efficiencies, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, MULTI_LINK_POINT_WIDTH, BROKEN_MISSING_COLOR))
-                        result_multi_link_trunks.append(broken_multi_link_trunk_representation % (bus, link, TEXT_COLOR, html.escape(link), link, bus, bus_to, bus_to_efficiencies, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR))
+                    bus_to_str = "\n".join(trunk.bus_to)
+                    bus_to_eff_str = "\n".join(trunk.bus_to_efficiencies)
+                    if trunk.selected:
+                        result_multi_link_trunks.append(multi_link_point_representation % (trunk.name, TEXT_COLOR, html.escape(trunk.name), "%s (broken)" % trunk.name, bus, bus_to_str, bus_to_eff_str, trunk.carrier, trunk.p_nom_extendable, trunk.p_nom, trunk.capital_cost, trunk.marginal_cost, trunk.p_nom_opt, trunk.p0_time_series, MULTI_LINK_POINT_WIDTH, BROKEN_MISSING_COLOR))
+                        result_multi_link_trunks.append(broken_multi_link_trunk_representation % (bus, trunk.name, TEXT_COLOR, html.escape(trunk.name), trunk.name, bus, bus_to_str, bus_to_eff_str, trunk.carrier, trunk.p_nom_extendable, trunk.p_nom, trunk.capital_cost, trunk.marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR))
                     elif context:
-                        result_multi_link_trunks.append(multi_link_point_representation % (link, FADED_TEXT_COLOR, html.escape(link), "%s (broken)" % link, bus, bus_to, bus_to_efficiencies, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, MULTI_LINK_POINT_WIDTH, FADED_COMPONENT_COLOR))
-                        result_multi_link_trunks.append(broken_multi_link_trunk_representation % (bus, link, FADED_TEXT_COLOR, html.escape(link), "%s (broken)" % link, bus, bus_to, bus_to_efficiencies, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, LINK_THICKNESS, FADED_COMPONENT_COLOR))
+                        result_multi_link_trunks.append(multi_link_point_representation % (trunk.name, FADED_TEXT_COLOR, html.escape(trunk.name), "%s (broken)" % trunk.name, bus, bus_to_str, bus_to_eff_str, trunk.carrier, trunk.p_nom_extendable, trunk.p_nom, trunk.capital_cost, trunk.marginal_cost, trunk.p_nom_opt, trunk.p0_time_series, MULTI_LINK_POINT_WIDTH, FADED_COMPONENT_COLOR))
+                        result_multi_link_trunks.append(broken_multi_link_trunk_representation % (bus, trunk.name, FADED_TEXT_COLOR, html.escape(trunk.name), "%s (broken)" % trunk.name, bus, bus_to_str, bus_to_eff_str, trunk.carrier, trunk.p_nom_extendable, trunk.p_nom, trunk.capital_cost, trunk.marginal_cost, trunk.p_nom_opt, LINK_THICKNESS, FADED_COMPONENT_COLOR))
             else:
-                bus_to = "\n".join(bus_to) if broken_missing else "\n".join(bus_to[:not_missing])
-                bus_to_efficiencies = "\n".join(bus_to_efficiencies) if broken_missing else "\n".join(bus_to_efficiencies[:not_missing])
-                if selected:
-                    result_multi_link_trunks.append(multi_link_point_representation % (link, TEXT_COLOR, html.escape(link), link, bus, bus_to, bus_to_efficiencies, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, MULTI_LINK_POINT_WIDTH, LINK_COLOR))
-                    result_multi_link_trunks.append(multi_link_trunk_representation % (bus, link, TEXT_COLOR, html.escape(link), link, bus, bus_to, bus_to_efficiencies, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, LINK_THICKNESS, LINK_COLOR))
+                bus_to_str = "\n".join(trunk.bus_to) if broken_missing else "\n".join(trunk.bus_to[:not_missing])
+                bus_to_eff_str = "\n".join(trunk.bus_to_efficiencies) if broken_missing else "\n".join(trunk.bus_to_efficiencies[:not_missing])
+                if trunk.selected:
+                    result_multi_link_trunks.append(multi_link_point_representation % (trunk.name, TEXT_COLOR, html.escape(trunk.name), trunk.name, bus, bus_to_str, bus_to_eff_str, trunk.carrier, trunk.p_nom_extendable, trunk.p_nom, trunk.capital_cost, trunk.marginal_cost, trunk.p_nom_opt, trunk.p0_time_series, MULTI_LINK_POINT_WIDTH, LINK_COLOR))
+                    result_multi_link_trunks.append(multi_link_trunk_representation % (bus, trunk.name, TEXT_COLOR, html.escape(trunk.name), trunk.name, bus, bus_to_str, bus_to_eff_str, trunk.carrier, trunk.p_nom_extendable, trunk.p_nom, trunk.capital_cost, trunk.marginal_cost, trunk.p_nom_opt, trunk.p0_time_series, LINK_THICKNESS, LINK_COLOR))
                 elif context:
-                    result_multi_link_trunks.append(multi_link_point_representation % (link, FADED_TEXT_COLOR, html.escape(link), link, bus, bus_to, bus_to_efficiencies, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, MULTI_LINK_POINT_WIDTH, FADED_COMPONENT_COLOR))
-                    result_multi_link_trunks.append(multi_link_trunk_representation % (bus, link, FADED_TEXT_COLOR, html.escape(link), link, bus, bus_to, bus_to_efficiencies, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR))
+                    result_multi_link_trunks.append(multi_link_point_representation % (trunk.name, FADED_TEXT_COLOR, html.escape(trunk.name), trunk.name, bus, bus_to_str, bus_to_eff_str, trunk.carrier, trunk.p_nom_extendable, trunk.p_nom, trunk.capital_cost, trunk.marginal_cost, trunk.p_nom_opt, trunk.p0_time_series, MULTI_LINK_POINT_WIDTH, FADED_COMPONENT_COLOR))
+                    result_multi_link_trunks.append(multi_link_trunk_representation % (bus, trunk.name, FADED_TEXT_COLOR, html.escape(trunk.name), trunk.name, bus, bus_to_str, bus_to_eff_str, trunk.carrier, trunk.p_nom_extendable, trunk.p_nom, trunk.capital_cost, trunk.marginal_cost, trunk.p_nom_opt, trunk.p0_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR))
 
 
         # process multi-link branches (attached to the bus)
-        multi_link_branches = values["multi_link_branches"]
-        for link, bus_to, bus_value, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, px, px_time_series, index, direction, selected in multi_link_branches:
-            if values["missing"] or buses[bus_to]["missing"]:
+        multi_link_branches = values.multi_link_branches
+        for branch in multi_link_branches:
+            if values.missing or buses[branch.bus_to].missing:
                 if broken_missing:
-                    if selected:
-                        if negative_efficiency or efficiency >= 0:
+                    if branch.selected:
+                        if negative_efficiency or branch.efficiency >= 0:
                             if True:
-                                result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (multi-link)" % link, "%s (bus)" % bus_to, TEXT_COLOR, html.escape(link), "%s (broken)" % link, "%s (bus0)" % bus, "%s (%s)" % (bus_to, bus_value), carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, "p0", p0_time_series, px, "N/A", LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                                result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (multi-link)" % branch.name, "%s (bus)" % branch.bus_to, TEXT_COLOR, html.escape(branch.name), "%s (broken)" % branch.name, "%s (bus0)" % bus, "%s (%s)" % (branch.bus_to, branch.bus_value), branch.carrier, branch.p_nom_extendable, branch.p_nom, branch.efficiency, branch.capital_cost, branch.marginal_cost, "p0", branch.p0_time_series, branch.px, "N/A", LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
                             if True:
-                                result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (bus)" % bus_to, "%s (multi-link)" % link, TEXT_COLOR, html.escape(link), "%s (broken & inverted)" % link, "%s (%s)" % (bus_to, bus_value), "%s (bus0)" % bus, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, px, "N/A", "p0", p0_time_series, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                                result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (bus)" % branch.bus_to, "%s (multi-link)" % branch.name, TEXT_COLOR, html.escape(branch.name), "%s (broken & inverted)" % branch.name, "%s (%s)" % (branch.bus_to, branch.bus_value), "%s (bus0)" % bus, branch.carrier, branch.p_nom_extendable, branch.p_nom, -branch.efficiency, branch.capital_cost, branch.marginal_cost, branch.px, "N/A", "p0", branch.p0_time_series, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                     elif context:
-                        if negative_efficiency or efficiency >= 0:
+                        if negative_efficiency or branch.efficiency >= 0:
                             if True:
-                                result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (multi-link)" % link, "%s (bus)" % bus_to, FADED_TEXT_COLOR, html.escape(link), "%s (broken)" % link, "%s (bus0)" % bus, "%s (%s)" % (bus_to, bus_value), carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, "p0", p0_time_series, px, "N/A", LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                                result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (multi-link)" % branch.name, "%s (bus)" % branch.bus_to, FADED_TEXT_COLOR, html.escape(branch.name), "%s (broken)" % branch.name, "%s (bus0)" % bus, "%s (%s)" % (branch.bus_to, branch.bus_value), branch.carrier, branch.p_nom_extendable, branch.p_nom, branch.efficiency, branch.capital_cost, branch.marginal_cost, "p0", branch.p0_time_series, branch.px, "N/A", LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
                             if True:
-                                result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (bus)" % bus_to, "%s (multi-link)" % link, FADED_TEXT_COLOR, html.escape(link), "%s (broken & inverted)" % link, "%s (%s)" % (bus_to, bus_value), "%s (bus0)" % bus, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, px, "N/A", "p0", p0_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                                result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (bus)" % branch.bus_to, "%s (multi-link)" % branch.name, FADED_TEXT_COLOR, html.escape(branch.name), "%s (broken & inverted)" % branch.name, "%s (%s)" % (branch.bus_to, branch.bus_value), "%s (bus0)" % bus, branch.carrier, branch.p_nom_extendable, branch.p_nom, -branch.efficiency, branch.capital_cost, branch.marginal_cost, branch.px, "N/A", "p0", branch.p0_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
             else:
-                if selected:
-                    if negative_efficiency or efficiency >= 0:
-                        if direction:
-                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (multi-link)" % link, "%s (bus)" % bus_to, TEXT_COLOR, html.escape(link), link, "%s (bus0)" % bus, "%s (%s)" % (bus_to, bus_value), carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, "p0", p0_time_series, px, px_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                if branch.selected:
+                    if negative_efficiency or branch.efficiency >= 0:
+                        if branch.direction:
+                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (multi-link)" % branch.name, "%s (bus)" % branch.bus_to, TEXT_COLOR, html.escape(branch.name), branch.name, "%s (bus0)" % bus, "%s (%s)" % (branch.bus_to, branch.bus_value), branch.carrier, branch.p_nom_extendable, branch.p_nom, branch.efficiency, branch.capital_cost, branch.marginal_cost, branch.p_nom_opt, "p0", branch.p0_time_series, branch.px, branch.px_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
-                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (multi-link)" % link, "%s (bus)" % bus, TEXT_COLOR, html.escape(link), link, "%s (bus0)" % bus_to, "%s (%s)" % (bus, bus_value), carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, "p0", p0_time_series, px, px_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (multi-link)" % branch.name, "%s (bus)" % bus, TEXT_COLOR, html.escape(branch.name), branch.name, "%s (bus0)" % branch.bus_to, "%s (%s)" % (bus, branch.bus_value), branch.carrier, branch.p_nom_extendable, branch.p_nom, branch.efficiency, branch.capital_cost, branch.marginal_cost, branch.p_nom_opt, "p0", branch.p0_time_series, branch.px, branch.px_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                     else:
-                        if direction:
-                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (bus)" % bus_to, "%s (multi-link)" % link, TEXT_COLOR, html.escape(link), "%s (inverted)" % link, "%s (%s)" % (bus_to, bus_value), "%s (bus0)" % bus, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, p_nom_opt, px, px_time_series, "p0", p0_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                        if branch.direction:
+                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (bus)" % branch.bus_to, "%s (multi-link)" % branch.name, TEXT_COLOR, html.escape(branch.name), "%s (inverted)" % branch.name, "%s (%s)" % (branch.bus_to, branch.bus_value), "%s (bus0)" % bus, branch.carrier, branch.p_nom_extendable, branch.p_nom, -branch.efficiency, branch.capital_cost, branch.marginal_cost, branch.p_nom_opt, branch.px, branch.px_time_series, "p0", branch.p0_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
-                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (bus)" % bus, "%s (multi-link)" % link, TEXT_COLOR, html.escape(link), "%s (inverted)" % link, "%s (%s)" % (bus, bus_value), "%s (bus0)" % bus_to, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, p_nom_opt, px, px_time_series, "p0", p0_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (bus)" % bus, "%s (multi-link)" % branch.name, TEXT_COLOR, html.escape(branch.name), "%s (inverted)" % branch.name, "%s (%s)" % (bus, branch.bus_value), "%s (bus0)" % branch.bus_to, branch.carrier, branch.p_nom_extendable, branch.p_nom, -branch.efficiency, branch.capital_cost, branch.marginal_cost, branch.p_nom_opt, branch.px, branch.px_time_series, "p0", branch.p0_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                 elif context:
-                    if negative_efficiency or efficiency >= 0:
-                        if direction:
-                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (multi-link)" % link, "%s (bus)" % bus_to, FADED_TEXT_COLOR, html.escape(link), link, "%s (bus0)" % bus, "%s (%s)" % (bus_to, bus_value), carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, "p0", p0_time_series, px, px_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                    if negative_efficiency or branch.efficiency >= 0:
+                        if branch.direction:
+                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (multi-link)" % branch.name, "%s (bus)" % branch.bus_to, FADED_TEXT_COLOR, html.escape(branch.name), branch.name, "%s (bus0)" % bus, "%s (%s)" % (branch.bus_to, branch.bus_value), branch.carrier, branch.p_nom_extendable, branch.p_nom, branch.efficiency, branch.capital_cost, branch.marginal_cost, branch.p_nom_opt, "p0", branch.p0_time_series, branch.px, branch.px_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
-                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (multi-link)" % link, "%s (bus)" % bus, FADED_TEXT_COLOR, html.escape(link), link, "%s (bus0)" % bus_to, "%s (%s)" % (bus, bus_value), carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, "p0", p0_time_series, px, px_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (multi-link)" % branch.name, "%s (bus)" % bus, FADED_TEXT_COLOR, html.escape(branch.name), branch.name, "%s (bus0)" % branch.bus_to, "%s (%s)" % (bus, branch.bus_value), branch.carrier, branch.p_nom_extendable, branch.p_nom, branch.efficiency, branch.capital_cost, branch.marginal_cost, branch.p_nom_opt, "p0", branch.p0_time_series, branch.px, branch.px_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                     else:
-                        if direction:
-                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (bus)" % bus_to, "%s (multi-link)" % link, FADED_TEXT_COLOR, html.escape(link), "%s (inverted)" % link, "%s (%s)" % (bus_to, bus_value), "%s (bus0)" % bus, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, p_nom_opt, px, px_time_series, "p0", p0_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                        if branch.direction:
+                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (bus)" % branch.bus_to, "%s (multi-link)" % branch.name, FADED_TEXT_COLOR, html.escape(branch.name), "%s (inverted)" % branch.name, "%s (%s)" % (branch.bus_to, branch.bus_value), "%s (bus0)" % bus, branch.carrier, branch.p_nom_extendable, branch.p_nom, -branch.efficiency, branch.capital_cost, branch.marginal_cost, branch.p_nom_opt, branch.px, branch.px_time_series, "p0", branch.p0_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
-                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (bus)" % bus, "%s (multi-link)" % link, FADED_TEXT_COLOR, html.escape(link), "%s (inverted)" % link, "%s (%s)" % (bus, bus_value), "%s (bus0)" % bus_to, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, p_nom_opt, px, px_time_series, "p0", p0_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                            result_multi_link_branches.append(multi_link_branch_representation % ("%s (bus)" % bus, "%s (multi-link)" % branch.name, FADED_TEXT_COLOR, html.escape(branch.name), "%s (inverted)" % branch.name, "%s (%s)" % (bus, branch.bus_value), "%s (bus0)" % branch.bus_to, branch.carrier, branch.p_nom_extendable, branch.p_nom, -branch.efficiency, branch.capital_cost, branch.marginal_cost, branch.p_nom_opt, branch.px, branch.px_time_series, "p0", branch.p0_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
 
 
         # represent lines (attached to the bus) in DOT
-        lines = values["lines"]
-        for line, bus1, carrier, s_nom_extendable, s_nom, capital_cost, s_nom_opt, p0_time_series, p1_time_series, direction, missing, selected in lines:
-            if missing:
+        lines = values.lines
+        for ln in lines:
+            if ln.missing:
                 if broken_missing:
-                    if selected:
-                        if direction:
-                            result_lines.append(broken_line_representation % (bus, bus1, TEXT_COLOR, html.escape(line), "%s (broken)" % line, bus, bus1, carrier, s_nom_extendable, s_nom, capital_cost, LINE_THICKNESS, BROKEN_MISSING_COLOR, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
+                    if ln.selected:
+                        if ln.direction:
+                            result_lines.append(broken_line_representation % (bus, ln.bus1, TEXT_COLOR, html.escape(ln.name), "%s (broken)" % ln.name, bus, ln.bus1, ln.carrier, ln.s_nom_extendable, ln.s_nom, ln.capital_cost, LINE_THICKNESS, BROKEN_MISSING_COLOR, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
                         else:
-                            result_lines.append(broken_line_representation % (bus1, bus, TEXT_COLOR, html.escape(line), "%s (broken)" % line, bus1, bus, carrier, s_nom_extendable, s_nom, capital_cost, LINE_THICKNESS, BROKEN_MISSING_COLOR, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
+                            result_lines.append(broken_line_representation % (ln.bus1, bus, TEXT_COLOR, html.escape(ln.name), "%s (broken)" % ln.name, ln.bus1, bus, ln.carrier, ln.s_nom_extendable, ln.s_nom, ln.capital_cost, LINE_THICKNESS, BROKEN_MISSING_COLOR, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
                     elif context:
-                        if direction:
-                            result_lines.append(broken_line_representation % (bus, bus1, FADED_TEXT_COLOR, html.escape(line), "%s (broken)" % line, bus, bus1, carrier, s_nom_extendable, s_nom, capital_cost, LINE_THICKNESS, FADED_COMPONENT_COLOR, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
+                        if ln.direction:
+                            result_lines.append(broken_line_representation % (bus, ln.bus1, FADED_TEXT_COLOR, html.escape(ln.name), "%s (broken)" % ln.name, bus, ln.bus1, ln.carrier, ln.s_nom_extendable, ln.s_nom, ln.capital_cost, LINE_THICKNESS, FADED_COMPONENT_COLOR, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
                         else:
-                            result_lines.append(broken_line_representation % (bus1, bus, FADED_TEXT_COLOR, html.escape(line), "%s (broken)" % line, bus1, bus, carrier, s_nom_extendable, s_nom, capital_cost, LINE_THICKNESS, FADED_COMPONENT_COLOR, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
+                            result_lines.append(broken_line_representation % (ln.bus1, bus, FADED_TEXT_COLOR, html.escape(ln.name), "%s (broken)" % ln.name, ln.bus1, bus, ln.carrier, ln.s_nom_extendable, ln.s_nom, ln.capital_cost, LINE_THICKNESS, FADED_COMPONENT_COLOR, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
             else:
-                if selected:
-                    line_color = carriers[carrier] if carrier in carriers else LINE_COLOR
-                    if direction:
-                        result_lines.append(line_representation % (bus, bus1, TEXT_COLOR, html.escape(line), line, bus, bus1, carrier, s_nom_extendable, s_nom, capital_cost, s_nom_opt, p0_time_series, p1_time_series, LINE_THICKNESS, line_color, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
+                if ln.selected:
+                    line_color = carriers[ln.carrier] if ln.carrier in carriers else LINE_COLOR
+                    if ln.direction:
+                        result_lines.append(line_representation % (bus, ln.bus1, TEXT_COLOR, html.escape(ln.name), ln.name, bus, ln.bus1, ln.carrier, ln.s_nom_extendable, ln.s_nom, ln.capital_cost, ln.s_nom_opt, ln.p0_time_series, ln.p1_time_series, LINE_THICKNESS, line_color, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
                     else:
-                        result_lines.append(line_representation % (bus1, bus, TEXT_COLOR, html.escape(line), line, bus1, bus, carrier, s_nom_extendable, s_nom, capital_cost, s_nom_opt, p0_time_series, p1_time_series, LINE_THICKNESS, line_color, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
+                        result_lines.append(line_representation % (ln.bus1, bus, TEXT_COLOR, html.escape(ln.name), ln.name, ln.bus1, bus, ln.carrier, ln.s_nom_extendable, ln.s_nom, ln.capital_cost, ln.s_nom_opt, ln.p0_time_series, ln.p1_time_series, LINE_THICKNESS, line_color, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
                 elif context:
-                    if direction:
-                        result_lines.append(line_representation % (bus, bus1, FADED_TEXT_COLOR, html.escape(line), line, bus, bus1, carrier, s_nom_extendable, s_nom, capital_cost, s_nom_opt, p0_time_series, p1_time_series, LINE_THICKNESS, FADED_COMPONENT_COLOR, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
+                    if ln.direction:
+                        result_lines.append(line_representation % (bus, ln.bus1, FADED_TEXT_COLOR, html.escape(ln.name), ln.name, bus, ln.bus1, ln.carrier, ln.s_nom_extendable, ln.s_nom, ln.capital_cost, ln.s_nom_opt, ln.p0_time_series, ln.p1_time_series, LINE_THICKNESS, FADED_COMPONENT_COLOR, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
                     else:
-                        result_lines.append(line_representation % (bus1, bus, FADED_TEXT_COLOR, html.escape(line), line, bus1, bus, carrier, s_nom_extendable, s_nom, capital_cost, s_nom_opt, p1_time_series, p0_time_series, LINE_THICKNESS, FADED_COMPONENT_COLOR, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
+                        result_lines.append(line_representation % (ln.bus1, bus, FADED_TEXT_COLOR, html.escape(ln.name), ln.name, ln.bus1, bus, ln.carrier, ln.s_nom_extendable, ln.s_nom, ln.capital_cost, ln.s_nom_opt, ln.p1_time_series, ln.p0_time_series, LINE_THICKNESS, FADED_COMPONENT_COLOR, LINE_ARROW_SHAPE, LINE_ARROW_SHAPE, LINE_ARROW_SIZE))
 
 
     # add buses to result
@@ -1175,12 +1313,12 @@ def _focus(components, bus, neighbourhood, bus_filter, generator_filter, load_fi
 
         # process bus
         values0 = components[bus]
-        if len(visited) == 1 or ((not values0["missing"] or broken_missing) and (not bus_filter or bus_filter.match(bus))) and (not carrier_filter or carrier_filter.match(values0["carrier"])):
+        if len(visited) == 1 or ((not values0.missing or broken_missing) and (not bus_filter or bus_filter.match(bus))) and (not carrier_filter or carrier_filter.match(values0.carrier)):
             if carrier_color:
-                carrier = values0["carrier"]
+                carrier = values0.carrier
                 if carrier and carrier not in carriers:
                     carriers[carrier] = None
-            values0["selected"] = True
+            values0.selected = True
 
 
         # check if neighbourhood visiting reached the limit
@@ -1189,165 +1327,156 @@ def _focus(components, bus, neighbourhood, bus_filter, generator_filter, load_fi
 
 
         # process generators (attached to the bus currently on focus)
-        generators = values0["generators"]
-        for values1 in generators:
-            generator, carrier, unit, p_nom_extendable, p_nom, p_set, efficiency, capital_cost, marginal_cost, p_nom_opt, p_time_series, selected = values1
-            if values0["selected"] and (not generator_filter or generator_filter.match(generator)) and (not carrier_filter or carrier_filter.match(carrier)):
+        generators = values0.generators
+        for gen in generators:
+            if values0.selected and (not generator_filter or generator_filter.match(gen.name)) and (not carrier_filter or carrier_filter.match(gen.carrier)):
                 if carrier_color:
-                    if carrier and carrier not in carriers:
-                        carriers[carrier] = None
-                values1[-1] = True
-                components[bus]["generators_count"] += 1
+                    if gen.carrier and gen.carrier not in carriers:
+                        carriers[gen.carrier] = None
+                gen.selected = True
+                components[bus].generators_count += 1
             elif context:
-                components[bus]["generators_count"] += 1
+                components[bus].generators_count += 1
 
 
         # process loads (attached to the bus currently on focus)
-        loads = values0["loads"]
-        for values1 in loads:
-            load, carrier, unit, p_set, selected = values1
-            if values0["selected"] and (not load_filter or load_filter.match(load)) and (not carrier_filter or carrier_filter.match(carrier)):
+        loads = values0.loads
+        for ld in loads:
+            if values0.selected and (not load_filter or load_filter.match(ld.name)) and (not carrier_filter or carrier_filter.match(ld.carrier)):
                 if carrier_color:
-                    if carrier and carrier not in carriers:
-                        carriers[carrier] = None
-                values1[-1] = True
-                components[bus]["loads_count"] += 1
+                    if ld.carrier and ld.carrier not in carriers:
+                        carriers[ld.carrier] = None
+                ld.selected = True
+                components[bus].loads_count += 1
             elif context:
-                components[bus]["loads_count"] += 1
+                components[bus].loads_count += 1
 
 
         # process stores (attached to the bus currently on focus)
-        stores = values0["stores"]
-        for values1 in stores:
-            store, carrier, unit, e_nom_extendable, e_nom, p_set, e_cyclic, capital_cost, marginal_cost, e_nom_opt, e_time_series, p_time_series, selected = values1
-            if values0["selected"] and (not store_filter or store_filter.match(store)) and (not carrier_filter or carrier_filter.match(carrier)):
+        stores = values0.stores
+        for st in stores:
+            if values0.selected and (not store_filter or store_filter.match(st.name)) and (not carrier_filter or carrier_filter.match(st.carrier)):
                 if carrier_color:
-                    if carrier and carrier not in carriers:
-                        carriers[carrier] = None
-                values1[-1] = True
-                components[bus]["stores_count"] += 1
+                    if st.carrier and st.carrier not in carriers:
+                        carriers[st.carrier] = None
+                st.selected = True
+                components[bus].stores_count += 1
             elif context:
-                components[bus]["stores_count"] += 1
+                components[bus].stores_count += 1
 
 
         # process storage units (attached to the bus currently on focus)
-        storage_units = values0["storage_units"]
-        for values1 in storage_units:
-            storage_unit, carrier, unit, p_nom_extendable, p_nom, p_set, cyclic_state_charge, capital_cost, marginal_cost, p_nom_opt, p_time_series, selected = values1
-            if values0["selected"] and (not storage_unit_filter or storage_unit_filter.match(storage_unit)) and (not carrier_filter or carrier_filter.match(carrier)):
+        storage_units = values0.storage_units
+        for su in storage_units:
+            if values0.selected and (not storage_unit_filter or storage_unit_filter.match(su.name)) and (not carrier_filter or carrier_filter.match(su.carrier)):
                 if carrier_color:
-                    if carrier and carrier not in carriers:
-                        carriers[carrier] = None
-                values1[-1] = True
-                components[bus]["storage_units_count"] += 1
+                    if su.carrier and su.carrier not in carriers:
+                        carriers[su.carrier] = None
+                su.selected = True
+                components[bus].storage_units_count += 1
             elif context:
-                components[bus]["storage_units_count"] += 1
+                components[bus].storage_units_count += 1
 
 
         # process links (attached to the bus currently on focus)
-        links = values0["links"]
-        for values1 in links:
-            link, bus_to, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, bidirectional, direction, missing, selected = values1
-            key = "%s (link)" % link
+        links = values0.links
+        for lnk in links:
+            key = "%s (link)" % lnk.name
             if key in visited:
                 continue
             visited.add(key)
-            if not missing or broken_missing:
-                if values0["selected"] and (not bus_filter or bus_filter.match(bus_to)) and (not link_filter or link_filter.match(link)) and (not carrier_filter or carrier_filter.match(carrier)):
-                    values1[-1] = True
-                if values1[-1] or context:
-                    if bidirectional:
-                        components[bus]["incoming_links_count"] += 1
-                        components[bus]["outgoing_links_count"] += 1
-                        components[bus_to]["incoming_links_count"] += 1
-                        components[bus_to]["outgoing_links_count"] += 1
-                    elif negative_efficiency or efficiency >= 0:
-                        if direction:
-                            components[bus]["outgoing_links_count"] += 1
-                            components[bus_to]["incoming_links_count"] += 1
+            if not lnk.missing or broken_missing:
+                if values0.selected and (not bus_filter or bus_filter.match(lnk.bus_to)) and (not link_filter or link_filter.match(lnk.name)) and (not carrier_filter or carrier_filter.match(lnk.carrier)):
+                    lnk.selected = True
+                if lnk.selected or context:
+                    if lnk.bidirectional:
+                        components[bus].incoming_links_count += 1
+                        components[bus].outgoing_links_count += 1
+                        components[lnk.bus_to].incoming_links_count += 1
+                        components[lnk.bus_to].outgoing_links_count += 1
+                    elif negative_efficiency or lnk.efficiency >= 0:
+                        if lnk.direction:
+                            components[bus].outgoing_links_count += 1
+                            components[lnk.bus_to].incoming_links_count += 1
                         else:
-                            components[bus]["incoming_links_count"] += 1
-                            components[bus_to]["outgoing_links_count"] += 1
+                            components[bus].incoming_links_count += 1
+                            components[lnk.bus_to].outgoing_links_count += 1
                     else:
-                        if direction:
-                            components[bus]["incoming_links_count"] += 1
-                            components[bus_to]["outgoing_links_count"] += 1
+                        if lnk.direction:
+                            components[bus].incoming_links_count += 1
+                            components[lnk.bus_to].outgoing_links_count += 1
                         else:
-                            components[bus]["outgoing_links_count"] += 1
-                            components[bus_to]["incoming_links_count"] += 1
-                    key = "%s (bus)" % bus_to
+                            components[bus].outgoing_links_count += 1
+                            components[lnk.bus_to].incoming_links_count += 1
+                    key = "%s (bus)" % lnk.bus_to
                     if key not in visited:
-                        queue.append((bus_to, neighbourhood - 1))   # add neighbouring (adjacent) bus to queue
+                        queue.append((lnk.bus_to, neighbourhood - 1))   # add neighbouring (adjacent) bus to queue
 
 
         # process multi-link trunks (attached to the bus currently on focus)
-        multi_link_trunks = values0["multi_link_trunks"]
-        multi_link_branches = values0["multi_link_branches"]
-        for values1 in multi_link_trunks:
-            link_trunk, bus_to, bus_to_efficiencies, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, count, missing, selected = values1
-            not_missing = count - missing
+        multi_link_trunks = values0.multi_link_trunks
+        multi_link_branches = values0.multi_link_branches
+        for trunk in multi_link_trunks:
+            not_missing = trunk.count - trunk.missing_count
             if not_missing or broken_missing:
-                if values0["selected"] and (not link_filter or link_filter.match(link_trunk)) and (not carrier_filter or carrier_filter.match(carrier)):
+                if values0.selected and (not link_filter or link_filter.match(trunk.name)) and (not carrier_filter or carrier_filter.match(trunk.carrier)):
                     if bus_filter:
-                        for values2 in multi_link_branches:
-                            link_branch, bus_to, bus_value, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, px, px_time_series, index, direction, selected = values2
-                            if link_trunk == link_branch:
-                                if not values0["missing"] and not components[bus_to]["missing"] or broken_missing:
-                                    if bus_filter.match(bus_to):
-                                        values1[-1] = True
+                        for branch in multi_link_branches:
+                            if trunk.name == branch.name:
+                                if not values0.missing and not components[branch.bus_to].missing or broken_missing:
+                                    if bus_filter.match(branch.bus_to):
+                                        trunk.selected = True
                                         break
                     else:
-                        values1[-1] = True
+                        trunk.selected = True
 
 
         # process multi-link branches (attached to the bus currently on focus)
-        for values1 in multi_link_branches:
-            link, bus_to, bus_value, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, px, px_time_series, index, direction, selected = values1
-            if not values0["missing"] and not components[bus_to]["missing"] or broken_missing:
-                if values0["selected"] and (not bus_filter or bus_filter.match(bus_to)) and (not link_filter or link_filter.match(link)) and (not carrier_filter or carrier_filter.match(carrier)):
-                    values1[-1] = True
-                    if not direction or neighbourhood > 1:
-                        multi_link_trunks = components[bus_to]["multi_link_trunks"]
-                        if index < len(multi_link_trunks):
-                            multi_link_trunks[index][-1] = True
-                if values1[-1] or context:
-                    if negative_efficiency or efficiency >= 0:
-                        if direction:
-                            components[bus]["outgoing_links_count"] += 1
-                            components[bus_to]["incoming_links_count"] += 1
+        for branch in multi_link_branches:
+            if not values0.missing and not components[branch.bus_to].missing or broken_missing:
+                if values0.selected and (not bus_filter or bus_filter.match(branch.bus_to)) and (not link_filter or link_filter.match(branch.name)) and (not carrier_filter or carrier_filter.match(branch.carrier)):
+                    branch.selected = True
+                    if not branch.direction or neighbourhood > 1:
+                        other_trunks = components[branch.bus_to].multi_link_trunks
+                        if branch.index < len(other_trunks):
+                            other_trunks[branch.index].selected = True
+                if branch.selected or context:
+                    if negative_efficiency or branch.efficiency >= 0:
+                        if branch.direction:
+                            components[bus].outgoing_links_count += 1
+                            components[branch.bus_to].incoming_links_count += 1
                         else:
-                            components[bus]["incoming_links_count"] += 1
-                            components[bus_to]["outgoing_links_count"] += 1
+                            components[bus].incoming_links_count += 1
+                            components[branch.bus_to].outgoing_links_count += 1
                     else:
-                        if direction:
-                            components[bus]["incoming_links_count"] += 1
-                            components[bus_to]["outgoing_links_count"] += 1
+                        if branch.direction:
+                            components[bus].incoming_links_count += 1
+                            components[branch.bus_to].outgoing_links_count += 1
                         else:
-                            components[bus]["outgoing_links_count"] += 1
-                            components[bus_to]["incoming_links_count"] += 1
-                    queue.append((bus_to, neighbourhood - 1))   # add neighbouring (adjacent) bus to queue
+                            components[bus].outgoing_links_count += 1
+                            components[branch.bus_to].incoming_links_count += 1
+                    queue.append((branch.bus_to, neighbourhood - 1))   # add neighbouring (adjacent) bus to queue
 
 
         # process lines (attached to the bus currently on focus)
-        lines = values0["lines"]
-        for values1 in lines:
-            line, bus1, carrier, s_nom_extendable, s_nom, capital_cost, s_nom_opt, p0_time_series, p1_time_series, direction, missing, selected = values1
-            key = "%s (line)" % line
+        lines = values0.lines
+        for ln in lines:
+            key = "%s (line)" % ln.name
             if key in visited:
                 continue
             visited.add(key)
-            if not missing or broken_missing:
-                if values0["selected"] and (not bus_filter or bus_filter.match(bus1)) and (not line_filter or line_filter.match(line)) and (not carrier_filter or carrier_filter.match(carrier)):
+            if not ln.missing or broken_missing:
+                if values0.selected and (not bus_filter or bus_filter.match(ln.bus1)) and (not line_filter or line_filter.match(ln.name)) and (not carrier_filter or carrier_filter.match(ln.carrier)):
                     if carrier_color:
-                        if carrier and carrier not in carriers:
-                            carriers[carrier] = None
-                    values1[-1] = True
-                if values1[-1] or context:
-                    components[bus]["lines_count"] += 1
-                    components[bus1]["lines_count"] += 1
-                    key = "%s (bus)" % bus1
+                        if ln.carrier and ln.carrier not in carriers:
+                            carriers[ln.carrier] = None
+                    ln.selected = True
+                if ln.selected or context:
+                    components[bus].lines_count += 1
+                    components[ln.bus1].lines_count += 1
+                    key = "%s (bus)" % ln.bus1
                     if key not in visited:
-                        queue.append((bus1, neighbourhood - 1))   # add neighbouring (adjacent) bus to queue
+                        queue.append((ln.bus1, neighbourhood - 1))   # add neighbouring (adjacent) bus to queue
 
 
 
@@ -1571,43 +1700,43 @@ def generate(network, focus = None, neighbourhood = 0, bus_filter = None, genera
         # remove redundant (duplicated) links
         remove = dict()
         for bus, values in components.items():
-            links = values["links"]
-            for link, bus_to, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, bidirectional, direction, missing, selected in links:
-                if link not in remove or selected:
-                    remove[link] = [selected, False]
+            links = values.links
+            for lnk in links:
+                if lnk.name not in remove or lnk.selected:
+                    remove[lnk.name] = [lnk.selected, False]
         for bus, values in components.items():
-            links = values["links"]
+            links = values.links
             for i in range(len(links) - 1, -1, -1):
-                link, bus_to, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, bidirectional, direction, missing, selected = links[i]
-                if remove[link][0]:
-                    if not selected:
+                lnk = links[i]
+                if remove[lnk.name][0]:
+                    if not lnk.selected:
                         del links[i]
                 else:
-                    if remove[link][1]:
+                    if remove[lnk.name][1]:
                         del links[i]
                     else:
-                        remove[link][1] = True
+                        remove[lnk.name][1] = True
 
 
         # remove redundant (duplicated) multi-links
         remove = dict()
         for bus, values in components.items():
-            multi_link_branches = values["multi_link_branches"]
-            for link, bus_to, bus_value, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, px, px_time_series, index, direction, selected in multi_link_branches:
-                key = (link, bus_value)
+            multi_link_branches = values.multi_link_branches
+            for branch in multi_link_branches:
+                key = (branch.name, branch.bus_value)
                 if key not in remove:
                     remove[key] = [False, 0, 0]
-                if selected:
+                if branch.selected:
                     remove[key][0] = True
                     remove[key][1] += 1
                 else:
                     remove[key][2] += 1
         for bus, values in components.items():
-            multi_link_branches = values["multi_link_branches"]
+            multi_link_branches = values.multi_link_branches
             for i in range(len(multi_link_branches) - 1, -1, -1):
-                link, bus_to, bus_value, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, px, px_time_series, index, direction, selected = multi_link_branches[i]
-                key = (link, bus_value)
-                if selected:
+                branch = multi_link_branches[i]
+                key = (branch.name, branch.bus_value)
+                if branch.selected:
                     if remove[key][0] and remove[key][1] > 1:
                         del multi_link_branches[i]
                         remove[key][1] -= 1
@@ -1620,22 +1749,22 @@ def generate(network, focus = None, neighbourhood = 0, bus_filter = None, genera
         # remove redundant (duplicated) lines
         remove = dict()
         for bus, values in components.items():
-            lines = values["lines"]
-            for line, bus1, carrier, s_nom_extendable, s_nom, capital_cost, s_nom_opt, p0_time_series, p1_time_series, direction, missing, selected in lines:
-                if line not in remove or selected:
-                    remove[line] = [selected, False]
+            lines = values.lines
+            for ln in lines:
+                if ln.name not in remove or ln.selected:
+                    remove[ln.name] = [ln.selected, False]
         for bus, values in components.items():
-            lines = values["lines"]
+            lines = values.lines
             for i in range(len(lines) - 1, -1, -1):
-                line, bus1, carrier, s_nom_extendable, s_nom, capital_cost, s_nom_opt, p0_time_series, p1_time_series, direction, missing, selected = lines[i]
-                if remove[line][0]:
-                    if not selected:
+                ln = lines[i]
+                if remove[ln.name][0]:
+                    if not ln.selected:
                         del lines[i]
                 else:
-                    if remove[line][1]:
+                    if remove[ln.name][1]:
                         del lines[i]
                     else:
-                        remove[line][1] = True
+                        remove[ln.name][1] = True
 
     else:
         carriers = _process_components(components, bus_filter_regexp, generator_filter_regexp, load_filter_regexp, store_filter_regexp, storage_unit_filter_regexp, link_filter_regexp, line_filter_regexp, carrier_filter_regexp, negative_efficiency, broken_missing, carrier_color, context)
