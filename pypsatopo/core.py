@@ -3,6 +3,7 @@ import re
 import datetime
 import pypsa
 from .config import *
+from .config import __project__, __version__
 from .models import *
 from .parser import _get_components
 from .graph import _process_components, _focus

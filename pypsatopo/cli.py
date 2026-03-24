@@ -2,6 +2,7 @@ import sys
 import argparse
 import pypsa
 from .config import *
+from .config import __project__, __version__
 from .core import generate
 
 
