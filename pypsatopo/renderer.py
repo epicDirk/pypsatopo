@@ -136,12 +136,12 @@ def _represent_components(buses, carriers, negative_efficiency, broken_missing, 
                             if lnk.direction:
                                 result_links.append(broken_link_representation % (bus, lnk.bus_to, TEXT_COLOR, html.escape(lnk.name), "%s (broken)" % lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, "p0", "p1", LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                             else:
-                                result_links.append(broken_link_representation % (lnk.bus_to, bus, TEXT_COLOR, html.escape(lnk.name), "%s (broken)" % lnk.name, "%s (bus0)" % lnk.bus_to, "%s (bus1)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                                result_links.append(broken_link_representation % (lnk.bus_to, bus, TEXT_COLOR, html.escape(lnk.name), "%s (broken)" % lnk.name, "%s (bus0)" % lnk.bus_to, "%s (bus1)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, "p0", "p1", LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
                             if lnk.direction:
                                 result_links.append(broken_link_representation % (lnk.bus_to, bus, TEXT_COLOR, html.escape(lnk.name), "%s (broken & inverted)" % lnk.name, "%s (bus1)" % lnk.bus_to, "%s (bus0)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, -lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, "p1", "p0", LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                             else:
-                                result_links.append(broken_link_representation % (bus, lnk.bus_to, TEXT_COLOR, html.escape(lnk.name), "%s (broken & inverted)" % lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, -lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                                result_links.append(broken_link_representation % (bus, lnk.bus_to, TEXT_COLOR, html.escape(lnk.name), "%s (broken & inverted)" % lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, -lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, "p1", "p0", LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                     elif context:
                         if lnk.bidirectional:
                             if lnk.direction:
@@ -152,12 +152,12 @@ def _represent_components(buses, carriers, negative_efficiency, broken_missing, 
                             if lnk.direction:
                                 result_links.append(broken_link_representation % (bus, lnk.bus_to, FADED_TEXT_COLOR, html.escape(lnk.name), "%s (broken)" % lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, "p0", "p1", LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                             else:
-                                result_links.append(broken_link_representation % (lnk.bus_to, bus, FADED_TEXT_COLOR, html.escape(lnk.name), "%s (broken)" % lnk.name, "%s (bus0)" % lnk.bus_to, "%s (bus1)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                                result_links.append(broken_link_representation % (lnk.bus_to, bus, FADED_TEXT_COLOR, html.escape(lnk.name), "%s (broken)" % lnk.name, "%s (bus0)" % lnk.bus_to, "%s (bus1)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, "p0", "p1", LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
                             if lnk.direction:
                                 result_links.append(broken_link_representation % (lnk.bus_to, bus, FADED_TEXT_COLOR, html.escape(lnk.name), "%s (broken & inverted)" % lnk.name, "%s (bus1)" % lnk.bus_to, "%s (bus0)" % bus, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, -lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, "p1", "p0", LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                             else:
-                                result_links.append(broken_link_representation % (bus, lnk.bus_to, FADED_TEXT_COLOR, html.escape(lnk.name), "%s (broken & inverted)" % lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, -lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
+                                result_links.append(broken_link_representation % (bus, lnk.bus_to, FADED_TEXT_COLOR, html.escape(lnk.name), "%s (broken & inverted)" % lnk.name, "%s (bus0)" % bus, "%s (bus1)" % lnk.bus_to, lnk.carrier, lnk.p_nom_extendable, lnk.p_nom, -lnk.efficiency, lnk.capital_cost, lnk.marginal_cost, "p1", "p0", LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
             else:
                 if lnk.selected:
                     if lnk.bidirectional:

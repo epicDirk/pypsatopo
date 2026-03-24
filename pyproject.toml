@@ -18,6 +18,9 @@ content-type = "text/markdown"
 [project.scripts]
 pypsatopo = "pypsatopo.cli:main"
 
+[tool.setuptools.packages.find]
+include = ["pypsatopo*"]
+
 [build-system]
-requires = ["setuptools>=66,<70", "wheel"]
+requires = ["setuptools>=66", "wheel"]
 build-backend = "setuptools.build_meta"

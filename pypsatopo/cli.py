@@ -86,7 +86,7 @@ def main():
     else:
 
         # process arguments
-        file_output = args.file_output if args.file_output else FILE_OUTPUT
+        file_output = args.file_output[0] if args.file_output else FILE_OUTPUT
 
 
         # create dummy (PyPSA) network

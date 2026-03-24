@@ -102,7 +102,7 @@ def generate(network, focus = None, neighbourhood = 0, bus_filter = None, genera
                 value = neighbourhood
             else:   # list
                 value = neighbourhood[0] if len(neighbourhood) else 0
-            _focus(components, focus, value, bus_filter_regexp, generator_filter_regexp, load_filter_regexp, store_filter_regexp, storage_unit_filter_regexp, link_filter_regexp, line_filter_regexp, negative_efficiency, broken_missing, carrier_color, context, carriers)
+            _focus(components, focus, value, bus_filter_regexp, generator_filter_regexp, load_filter_regexp, store_filter_regexp, storage_unit_filter_regexp, link_filter_regexp, line_filter_regexp, carrier_filter_regexp, negative_efficiency, broken_missing, carrier_color, context, carriers)
         else:   # list
             for i in range(len(focus)):
                 bus = focus[i]
