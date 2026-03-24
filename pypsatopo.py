@@ -33,24 +33,253 @@ logger = logging.getLogger("pypsatopo")
 
 
 # declare (public) global variables (these may be overwritten by the caller to adjust/personalize the topographical representation of the PyPSA-based network)
-DOT_REPRESENTATION = {"BUS": "   \"%s (bus)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Bus: %s\nCarrier: %s\nUnit: %s\nGenerators: %d\nLoads: %d\nStores: %d\nStorage units: %d\nIncoming links: %d\nOutgoing links: %d\nLines: %d\n\nPower time series: %s %s\", shape = \"underline\", width = %.2f, height = 0.30, style = \"setlinewidth(%.2f)\", color = \"%s\"]",
-                      "MISSING_BUS": "   \"%s (bus)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Bus: %s (missing)\nGenerators: %d\nLoads: %d\nStores: %d\nStorage units: %d\nIncoming links: %d\nOutgoing links: %d\nLines: %d\n\nPower time series: N/A %s\", shape = \"underline\", width = %.2f, height = 0.30, style = \"setlinewidth(%.2f), dashed\", color = \"%s\"]",
-                      "GENERATOR": "   \"%s (generator)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Generator: %s\nBus: %s\nCarrier: %s\nExtendable nominal power: %s\nNominal power: %.2f %s\nPower set: %s %s\nEfficiency: %.2f\nCapital cost: %.2f currency/%s\nMarginal cost: %s currency/%sh\n\nOptimised nominal power: %.2f %s\nPower time series: %s %s\", shape = \"circle\", width = %.2f, style = \"setlinewidth(%.2f)\", color = \"%s\"]   \"%s (generator)\" -> \"%s (bus)\" [style = \"setlinewidth(%.2f)\", color = \"%s\", arrowhead = \"none\"]",
-                      "LOAD": "   \"%s (load)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Load: %s\nBus: %s\nCarrier: %s\nPower set: %s %s\", shape = \"invtriangle\", width = %.2f, height = %.2f, style = \"setlinewidth(%.2f)\", color = \"%s\"]   \"%s (bus)\" -> \"%s (load)\" [style = \"setlinewidth(%.2f)\", color = \"%s\", arrowhead = \"none\"]",
-                      "STORE": "   \"%s (store)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Store: %s\nBus: %s\nCarrier: %s\nExtendable nominal energy: %s\nNominal energy: %.2f %sh\nPower set: %s %s\nCyclic energy: %s\nCapital cost: %.2f currency/%s\nMarginal cost: %s currency/%sh\n\nOptimised nominal energy: %.2f %sh\nEnergy time series: %s %sh\nPower time series: %s %s\", shape = \"box\", width = %.2f, style = \"setlinewidth(%.2f)\", color = \"%s\"]   \"%s (bus)\" -> \"%s (store)\" [style = \"setlinewidth(%.2f)\", color = \"%s\", arrowhead = \"none\"]",
-                      "STORAGE_UNIT": "   \"%s (storage unit)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Storage unit: %s\nBus: %s\nCarrier: %s\nExtendable nominal power: %s\nNominal power: %.2f %s\nPower set: %s %s\nCharge cyclic state: %s\nCapital cost: %.2f currency/%s\nMarginal cost: %s currency/%sh\n\nOptimised nominal power: %.2f %s\nPower time series: %s %s\", shape = \"parallelogram\", width = %.2f, style = \"setlinewidth(%.2f)\", color = \"%s\"]   \"%s (bus)\" -> \"%s (storage unit)\" [style = \"setlinewidth(%.2f)\", color = \"%s\", arrowhead = \"none\"]",
-                      "LINK": "   \"%s (bus)\" -> \"%s (bus)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Link: %s\nFrom: %s\nTo: %s\nCarrier: %s\nExtendable nominal power: %s\nNominal power: %.2f MW\nEfficiency: %.2f\nCapital cost: %.2f currency/MW\nMarginal cost: %s currency/MWh\n\nOptimised nominal power: %.2f MW\nPower time series (%s): %s MW\nPower time series (%s): %s MW\", style = \"setlinewidth(%.2f)\", color = \"%s\", arrowhead = \"%s\", arrowsize = %.2f]",
-                      "BROKEN_LINK": "   \"%s (bus)\" -> \"%s (bus)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Link: %s\nFrom: %s\nTo: %s\nCarrier: %s\nExtendable nominal power: %s\nNominal power: %.2f MW\nEfficiency: %.2f\nCapital cost: %.2f currency/MW\nMarginal cost: %s currency/MWh\n\nOptimised nominal power: 0.00 MW\nPower time series (%s): N/A MW\nPower time series (%s): N/A MW\", style = \"setlinewidth(%.2f), dashed\", color = \"%s\", arrowhead = \"%s\", arrowsize = %.2f]",
-                      "BIDIRECTIONAL_LINK": "   \"%s (bus)\" -> \"%s (bus)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Bidirectional link: %s\nFrom: %s\nTo: %s\nCarrier: %s\nExtendable nominal power: %s\nNominal power: %.2f MW\nEfficiency: 1.00\nCapital cost: %.2f currency/MW\nMarginal cost: %s currency/MWh\n\nOptimised nominal power: %.2f MW\nPower time series (p0): %s MW\nPower time series (p1): %s MW\", style = \"setlinewidth(%.2f)\", color = \"%s\", arrowhead = \"%s\", arrowtail = \"%s\", arrowsize = %.2f, dir = \"both\"]",
-                      "BROKEN_BIDIRECTIONAL_LINK": "   \"%s (bus)\" -> \"%s (bus)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Bidirectional link: %s\nFrom: %s\nTo: %s\nCarrier: %s\nExtendable nominal power: %s\nNominal power: %.2f MW\nEfficiency: 1.00\nCapital cost: %.2f currency/MW\nMarginal cost: %s currency/MWh\n\nOptimised nominal power: 0.00 MW\nPower time series (p0): N/A MW\nPower time series (p1): N/A MW\", style = \"setlinewidth(%.2f), dashed\", color = \"%s\", arrowhead = \"%s\", arrowtail = \"%s\", arrowsize = %.2f, dir = \"both\"]",
-                      "MULTI_LINK_POINT": "   \"%s (multi-link)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Multi-link: %s\nFrom: %s (bus0)\n%s\n%s\nCarrier: %s\nExtendable nominal energy: %s\nNominal power: %.2f MW\nCapital cost: %.2f currency/MW\nMarginal cost: %s currency/MWh\n\nOptimised nominal power: %.2f MW\nPower time series (p0): %s MW\", shape = \"point\", width = %.2f, color = \"%s\"]",
-                      "MULTI_LINK_TRUNK": "   \"%s (bus)\" -> \"%s (multi-link)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Multi-link: %s\nFrom: %s (bus0)\n%s\n%s\nCarrier: %s\nExtendable nominal power: %s\nNominal power: %.2f MW\nCapital cost: %.2f currency/MW\nMarginal cost: %s currency/MWh\n\nOptimised nominal power: %.2f MW\nPower time series (p0): %s MW\", style = \"setlinewidth(%.2f)\", color = \"%s\", arrowhead = \"none\"]",
-                      "BROKEN_MULTI_LINK_TRUNK": "   \"%s (bus)\" -> \"%s (multi-link)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Multi-link: %s\nFrom: %s (bus0)\n%s\n%s\nCarrier: %s\nExtendable nominal power: %s\nNominal power: %.2f MW\nCapital cost: %.2f currency/MW\nMarginal cost: %s currency/MWh\n\nOptimised nominal power: 0.00 MW\nPower time series (p0): N/A MW\", style = \"setlinewidth(%.2f), dashed\", color = \"%s\", arrowhead = \"none\"]",
-                      "MULTI_LINK_BRANCH": "   \"%s\" -> \"%s\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Multi-link: %s\nFrom: %s\nTo: %s\nCarrier: %s\nExtendable nominal power: %s\nNominal power: %.2f MW\nEfficiency: %.2f\nCapital cost: %.2f currency/MW\nMarginal cost: %s currency/MWh\n\nOptimised nominal power: %.2f MW\nPower time series (%s): %s MW\nPower time series (%s): %s MW\", style = \"setlinewidth(%.2f)\", color = \"%s\", arrowhead = \"%s\", arrowsize = %.2f]",
-                      "BROKEN_MULTI_LINK_BRANCH": "   \"%s\" -> \"%s\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Multi-link: %s\nFrom: %s\nTo: %s\nCarrier: %s\nExtendable nominal power: %s\nNominal power: %.2f MW\nEfficiency: %.2f\nCapital cost: %.2f currency/MW\nMarginal cost: %s currency/MWh\n\nOptimised nominal power: 0.00 MW\nPower time series (%s): %s MW\nPower time series (%s): %s MW\", style = \"setlinewidth(%.2f), dashed\", color = \"%s\", arrowhead = \"%s\", arrowsize = %.2f]",
-                      "LINE": "   \"%s (bus)\" -> \"%s (bus)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Line: %s\nBus0: %s\nBus1: %s\nCarrier: %s\nExtendable nominal power: %s\nNominal power: %.2f MVA\nCapital cost: %.2f currency/MVA\n\nOptimised nominal power: %.2f MVA\nPower time series (p0): %s MW\nPower time series (p1): %s MW\", style = \"setlinewidth(%.2f)\", color = \"%s\", arrowhead = \"%s\", arrowtail = \"%s\", arrowsize = %.2f, dir = \"both\"]",
-                      "BROKEN_LINE": "   \"%s (bus)\" -> \"%s (bus)\" [label = <<font color = \"%s\">%s</font>>, tooltip = \"Line: %s\nBus0: %s\nBus1: %s\nCarrier: %s\nExtendable nominal power: %s\nNominal power: %.2f MVA\nCapital cost: %.2f currency/MVA\n\nOptimised nominal power: 0.00 MVA\nPower time series (p0): N/A MW\nPower time series (p1): N/A MW\", style = \"setlinewidth(%.2f), dashed\", color = \"%s\", arrowhead = \"%s\", arrowtail = \"%s\", arrowsize = %.2f, dir = \"both\"]"
-                     }
+DOT_REPRESENTATION = {
+    "BUS": (
+        '   "%s (bus)" [label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Bus: %s\nCarrier: %s\nUnit: %s\n'
+        'Generators: %d\nLoads: %d\nStores: %d\n'
+        'Storage units: %d\nIncoming links: %d\n'
+        'Outgoing links: %d\nLines: %d\n\n'
+        'Power time series: %s %s", '
+        'shape = "underline", width = %.2f, height = 0.30, '
+        'style = "setlinewidth(%.2f)", color = "%s"]'
+    ),
+    "MISSING_BUS": (
+        '   "%s (bus)" [label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Bus: %s (missing)\n'
+        'Generators: %d\nLoads: %d\nStores: %d\n'
+        'Storage units: %d\nIncoming links: %d\n'
+        'Outgoing links: %d\nLines: %d\n\n'
+        'Power time series: N/A %s", '
+        'shape = "underline", width = %.2f, height = 0.30, '
+        'style = "setlinewidth(%.2f), dashed", color = "%s"]'
+    ),
+    "GENERATOR": (
+        '   "%s (generator)" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Generator: %s\nBus: %s\nCarrier: %s\n'
+        'Extendable nominal power: %s\n'
+        'Nominal power: %.2f %s\nPower set: %s %s\n'
+        'Efficiency: %.2f\n'
+        'Capital cost: %.2f currency/%s\n'
+        'Marginal cost: %s currency/%sh\n\n'
+        'Optimised nominal power: %.2f %s\n'
+        'Power time series: %s %s", '
+        'shape = "circle", width = %.2f, '
+        'style = "setlinewidth(%.2f)", color = "%s"]'
+        '   "%s (generator)" -> "%s (bus)" '
+        '[style = "setlinewidth(%.2f)", '
+        'color = "%s", arrowhead = "none"]'
+    ),
+    "LOAD": (
+        '   "%s (load)" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Load: %s\nBus: %s\nCarrier: %s\n'
+        'Power set: %s %s", '
+        'shape = "invtriangle", width = %.2f, '
+        'height = %.2f, '
+        'style = "setlinewidth(%.2f)", color = "%s"]'
+        '   "%s (bus)" -> "%s (load)" '
+        '[style = "setlinewidth(%.2f)", '
+        'color = "%s", arrowhead = "none"]'
+    ),
+    "STORE": (
+        '   "%s (store)" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Store: %s\nBus: %s\nCarrier: %s\n'
+        'Extendable nominal energy: %s\n'
+        'Nominal energy: %.2f %sh\nPower set: %s %s\n'
+        'Cyclic energy: %s\n'
+        'Capital cost: %.2f currency/%s\n'
+        'Marginal cost: %s currency/%sh\n\n'
+        'Optimised nominal energy: %.2f %sh\n'
+        'Energy time series: %s %sh\n'
+        'Power time series: %s %s", '
+        'shape = "box", width = %.2f, '
+        'style = "setlinewidth(%.2f)", color = "%s"]'
+        '   "%s (bus)" -> "%s (store)" '
+        '[style = "setlinewidth(%.2f)", '
+        'color = "%s", arrowhead = "none"]'
+    ),
+    "STORAGE_UNIT": (
+        '   "%s (storage unit)" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Storage unit: %s\nBus: %s\n'
+        'Carrier: %s\nExtendable nominal power: %s\n'
+        'Nominal power: %.2f %s\nPower set: %s %s\n'
+        'Charge cyclic state: %s\n'
+        'Capital cost: %.2f currency/%s\n'
+        'Marginal cost: %s currency/%sh\n\n'
+        'Optimised nominal power: %.2f %s\n'
+        'Power time series: %s %s", '
+        'shape = "parallelogram", width = %.2f, '
+        'style = "setlinewidth(%.2f)", color = "%s"]'
+        '   "%s (bus)" -> "%s (storage unit)" '
+        '[style = "setlinewidth(%.2f)", '
+        'color = "%s", arrowhead = "none"]'
+    ),
+    "LINK": (
+        '   "%s (bus)" -> "%s (bus)" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Link: %s\nFrom: %s\nTo: %s\n'
+        'Carrier: %s\nExtendable nominal power: %s\n'
+        'Nominal power: %.2f MW\nEfficiency: %.2f\n'
+        'Capital cost: %.2f currency/MW\n'
+        'Marginal cost: %s currency/MWh\n\n'
+        'Optimised nominal power: %.2f MW\n'
+        'Power time series (%s): %s MW\n'
+        'Power time series (%s): %s MW", '
+        'style = "setlinewidth(%.2f)", color = "%s", '
+        'arrowhead = "%s", arrowsize = %.2f]'
+    ),
+    "BROKEN_LINK": (
+        '   "%s (bus)" -> "%s (bus)" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Link: %s\nFrom: %s\nTo: %s\n'
+        'Carrier: %s\nExtendable nominal power: %s\n'
+        'Nominal power: %.2f MW\nEfficiency: %.2f\n'
+        'Capital cost: %.2f currency/MW\n'
+        'Marginal cost: %s currency/MWh\n\n'
+        'Optimised nominal power: 0.00 MW\n'
+        'Power time series (%s): N/A MW\n'
+        'Power time series (%s): N/A MW", '
+        'style = "setlinewidth(%.2f), dashed", '
+        'color = "%s", '
+        'arrowhead = "%s", arrowsize = %.2f]'
+    ),
+    "BIDIRECTIONAL_LINK": (
+        '   "%s (bus)" -> "%s (bus)" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Bidirectional link: %s\n'
+        'From: %s\nTo: %s\nCarrier: %s\n'
+        'Extendable nominal power: %s\n'
+        'Nominal power: %.2f MW\nEfficiency: 1.00\n'
+        'Capital cost: %.2f currency/MW\n'
+        'Marginal cost: %s currency/MWh\n\n'
+        'Optimised nominal power: %.2f MW\n'
+        'Power time series (p0): %s MW\n'
+        'Power time series (p1): %s MW", '
+        'style = "setlinewidth(%.2f)", color = "%s", '
+        'arrowhead = "%s", arrowtail = "%s", '
+        'arrowsize = %.2f, dir = "both"]'
+    ),
+    "BROKEN_BIDIRECTIONAL_LINK": (
+        '   "%s (bus)" -> "%s (bus)" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Bidirectional link: %s\n'
+        'From: %s\nTo: %s\nCarrier: %s\n'
+        'Extendable nominal power: %s\n'
+        'Nominal power: %.2f MW\nEfficiency: 1.00\n'
+        'Capital cost: %.2f currency/MW\n'
+        'Marginal cost: %s currency/MWh\n\n'
+        'Optimised nominal power: 0.00 MW\n'
+        'Power time series (p0): N/A MW\n'
+        'Power time series (p1): N/A MW", '
+        'style = "setlinewidth(%.2f), dashed", '
+        'color = "%s", '
+        'arrowhead = "%s", arrowtail = "%s", '
+        'arrowsize = %.2f, dir = "both"]'
+    ),
+    "MULTI_LINK_POINT": (
+        '   "%s (multi-link)" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Multi-link: %s\n'
+        'From: %s (bus0)\n%s\n%s\nCarrier: %s\n'
+        'Extendable nominal energy: %s\n'
+        'Nominal power: %.2f MW\n'
+        'Capital cost: %.2f currency/MW\n'
+        'Marginal cost: %s currency/MWh\n\n'
+        'Optimised nominal power: %.2f MW\n'
+        'Power time series (p0): %s MW", '
+        'shape = "point", width = %.2f, color = "%s"]'
+    ),
+    "MULTI_LINK_TRUNK": (
+        '   "%s (bus)" -> "%s (multi-link)" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Multi-link: %s\n'
+        'From: %s (bus0)\n%s\n%s\nCarrier: %s\n'
+        'Extendable nominal power: %s\n'
+        'Nominal power: %.2f MW\n'
+        'Capital cost: %.2f currency/MW\n'
+        'Marginal cost: %s currency/MWh\n\n'
+        'Optimised nominal power: %.2f MW\n'
+        'Power time series (p0): %s MW", '
+        'style = "setlinewidth(%.2f)", color = "%s", '
+        'arrowhead = "none"]'
+    ),
+    "BROKEN_MULTI_LINK_TRUNK": (
+        '   "%s (bus)" -> "%s (multi-link)" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Multi-link: %s\n'
+        'From: %s (bus0)\n%s\n%s\nCarrier: %s\n'
+        'Extendable nominal power: %s\n'
+        'Nominal power: %.2f MW\n'
+        'Capital cost: %.2f currency/MW\n'
+        'Marginal cost: %s currency/MWh\n\n'
+        'Optimised nominal power: 0.00 MW\n'
+        'Power time series (p0): N/A MW", '
+        'style = "setlinewidth(%.2f), dashed", '
+        'color = "%s", arrowhead = "none"]'
+    ),
+    "MULTI_LINK_BRANCH": (
+        '   "%s" -> "%s" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Multi-link: %s\nFrom: %s\nTo: %s\n'
+        'Carrier: %s\nExtendable nominal power: %s\n'
+        'Nominal power: %.2f MW\nEfficiency: %.2f\n'
+        'Capital cost: %.2f currency/MW\n'
+        'Marginal cost: %s currency/MWh\n\n'
+        'Optimised nominal power: %.2f MW\n'
+        'Power time series (%s): %s MW\n'
+        'Power time series (%s): %s MW", '
+        'style = "setlinewidth(%.2f)", color = "%s", '
+        'arrowhead = "%s", arrowsize = %.2f]'
+    ),
+    "BROKEN_MULTI_LINK_BRANCH": (
+        '   "%s" -> "%s" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Multi-link: %s\nFrom: %s\nTo: %s\n'
+        'Carrier: %s\nExtendable nominal power: %s\n'
+        'Nominal power: %.2f MW\nEfficiency: %.2f\n'
+        'Capital cost: %.2f currency/MW\n'
+        'Marginal cost: %s currency/MWh\n\n'
+        'Optimised nominal power: 0.00 MW\n'
+        'Power time series (%s): %s MW\n'
+        'Power time series (%s): %s MW", '
+        'style = "setlinewidth(%.2f), dashed", '
+        'color = "%s", '
+        'arrowhead = "%s", arrowsize = %.2f]'
+    ),
+    "LINE": (
+        '   "%s (bus)" -> "%s (bus)" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Line: %s\nBus0: %s\nBus1: %s\n'
+        'Carrier: %s\nExtendable nominal power: %s\n'
+        'Nominal power: %.2f MVA\n'
+        'Capital cost: %.2f currency/MVA\n\n'
+        'Optimised nominal power: %.2f MVA\n'
+        'Power time series (p0): %s MW\n'
+        'Power time series (p1): %s MW", '
+        'style = "setlinewidth(%.2f)", color = "%s", '
+        'arrowhead = "%s", arrowtail = "%s", '
+        'arrowsize = %.2f, dir = "both"]'
+    ),
+    "BROKEN_LINE": (
+        '   "%s (bus)" -> "%s (bus)" '
+        '[label = <<font color = "%s">%s</font>>, '
+        'tooltip = "Line: %s\nBus0: %s\nBus1: %s\n'
+        'Carrier: %s\nExtendable nominal power: %s\n'
+        'Nominal power: %.2f MVA\n'
+        'Capital cost: %.2f currency/MVA\n\n'
+        'Optimised nominal power: 0.00 MVA\n'
+        'Power time series (p0): N/A MW\n'
+        'Power time series (p1): N/A MW", '
+        'style = "setlinewidth(%.2f), dashed", '
+        'color = "%s", '
+        'arrowhead = "%s", arrowtail = "%s", '
+        'arrowsize = %.2f, dir = "both"]'
+    ),
+}
 FILE_OUTPUT = "topography.svg"
 FILE_FORMAT = "svg"   # acceptable values are: "svg", "png", "jpg", "gif", "pdf" and "ps"
 MARGIN = 0.0
