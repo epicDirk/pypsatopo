@@ -179,6 +179,7 @@ def _get_components(network, focus, log, log_info, log_warning):
     """
 
     global _MISSING_BUS_COUNT
+    _MISSING_BUS_COUNT = 0
 
 
     result = dict()
@@ -741,7 +742,7 @@ def _process_components(buses, bus_filter, generator_filter, load_filter, store_
             if not values0["missing"] and not buses[bus_to]["missing"] or broken_missing:
                 if values0["selected"] and (not bus_filter or bus_filter.match(bus_to)) and (not link_filter or link_filter.match(link)) and (not carrier_filter or carrier_filter.match(carrier)):
                     values1[-1] = True
-                if values1[-1] or context:   # TODO: test logic
+                if values1[-1] or context:
                     if negative_efficiency or efficiency >= 0:
                         if direction:
                             buses[bus]["outgoing_links_count"] += 1
@@ -927,10 +928,10 @@ def _represent_components(buses, carriers, negative_efficiency, broken_missing, 
                 if broken_missing:
                     if selected:
                         if bidirectional:
-                            if direction:   # TODO: check if this "if" makes sense for bidirectional links
+                            if direction:
                                 result_links.append(broken_bidirectional_link_representation % (bus, bus_to, TEXT_COLOR, _replace(link), "%s (broken)" % link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                             else:
-                                result_links.append(broken_bidirectional_link_representation % (bus_to, bus, TEXT_COLOR, _replace(link), "%s (broken)" % link, "%s (bus0)" % bus_to, "%s (bus1)" % bus, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))   # TODO: check if "p0_time_series" needs to be inverted with "p1_time_series"
+                                result_links.append(broken_bidirectional_link_representation % (bus_to, bus, TEXT_COLOR, _replace(link), "%s (broken)" % link, "%s (bus0)" % bus_to, "%s (bus1)" % bus, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         elif negative_efficiency or efficiency >= 0:
                             if direction:
                                 result_links.append(broken_link_representation % (bus, bus_to, TEXT_COLOR, _replace(link), "%s (broken)" % link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, "p0", "p1", LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
@@ -943,7 +944,7 @@ def _represent_components(buses, carriers, negative_efficiency, broken_missing, 
                                 result_links.append(broken_link_representation % (bus, bus_to, TEXT_COLOR, _replace(link), "%s (broken & inverted)" % link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                     elif context:
                         if bidirectional:
-                            if direction:   # TODO: check if this "if" makes sense for bidirectional links
+                            if direction:
                                 result_links.append(broken_bidirectional_link_representation % (bus, bus_to, FADED_TEXT_COLOR, _replace(link), "%s (broken)" % link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                             else:
                                 result_links.append(broken_bidirectional_link_representation % (bus_to, bus, FADED_TEXT_COLOR, _replace(link), "%s (broken)" % link, "%s (bus0)" % bus_to, "%s (bus1)" % bus, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
@@ -960,7 +961,7 @@ def _represent_components(buses, carriers, negative_efficiency, broken_missing, 
             else:
                 if selected:
                     if bidirectional:
-                        if direction:   # TODO: check if this "if" makes sense for bidirectional links
+                        if direction:
                             result_links.append(bidirectional_link_representation % (bus, bus_to, TEXT_COLOR, _replace(link), link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
                             result_links.append(bidirectional_link_representation % (bus_to, bus, TEXT_COLOR, _replace(link), link, "%s (bus0)" % bus_to, "%s (bus1)" % bus, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
@@ -976,7 +977,7 @@ def _represent_components(buses, carriers, negative_efficiency, broken_missing, 
                             result_links.append(link_representation % (bus, bus_to, TEXT_COLOR, _replace(link), "%s (inverted)" % link, "%s (bus1)" % bus, "%s (bus0)" % bus_to, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, p_nom_opt, "p1", p1_time_series, "p0", p0_time_series, LINK_THICKNESS, LINK_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                 elif context:
                     if bidirectional:
-                        if direction:   # TODO: check if this "if" makes sense for bidirectional links
+                        if direction:
                             result_links.append(bidirectional_link_representation % (bus, bus_to, FADED_TEXT_COLOR, _replace(link), link, "%s (bus0)" % bus, "%s (bus1)" % bus_to, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
                             result_links.append(bidirectional_link_representation % (bus_to, bus, FADED_TEXT_COLOR, _replace(link), link, "%s (bus0)" % bus_to, "%s (bus1)" % bus, carrier, p_nom_extendable, p_nom, capital_cost, marginal_cost, p_nom_opt, p0_time_series, p1_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
@@ -1019,38 +1020,25 @@ def _represent_components(buses, carriers, negative_efficiency, broken_missing, 
 
 
         # process multi-link branches (attached to the bus)
-        # TODO: test this logic
         multi_link_branches = values["multi_link_branches"]
         for link, bus_to, bus_value, carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, p_nom_opt, p0_time_series, px, px_time_series, index, direction, selected in multi_link_branches:
             if values["missing"] or buses[bus_to]["missing"]:
                 if broken_missing:
                     if selected:
                         if negative_efficiency or efficiency >= 0:
-                            #if direction:
                             if True:
                                 result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (multi-link)" % link, "%s (bus)" % bus_to, TEXT_COLOR, _replace(link), "%s (broken)" % link, "%s (bus0)" % bus, "%s (%s)" % (bus_to, bus_value), carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, "p0", p0_time_series, px, "N/A", LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
-                            #else:
-                            #    result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (bus)" % bus_to, "%s (multi-link)" % link, TEXT_COLOR, _replace(link), "%s (broken)" % link, "%s (bus0)" % bus, "%s (%s)" % (bus_to, bus_value), carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, "p0", p0_time_series, px, "N/A", LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
-                            #if direction:
                             if True:
                                 result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (bus)" % bus_to, "%s (multi-link)" % link, TEXT_COLOR, _replace(link), "%s (broken & inverted)" % link, "%s (%s)" % (bus_to, bus_value), "%s (bus0)" % bus, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, px, "N/A", "p0", p0_time_series, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
-                            #else:
-                            #    result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (multi-link)" % link, "%s (bus)" % bus_to, TEXT_COLOR, _replace(link), "%s (broken & inverted)" % link, "%s (%s)" % (bus_to, bus_value), "%s (bus0)" % bus, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, px, "N/A", "p0", p0_time_series, LINK_THICKNESS, BROKEN_MISSING_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                     elif context:
                         if negative_efficiency or efficiency >= 0:
-                            #if direction:
                             if True:
                                 result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (multi-link)" % link, "%s (bus)" % bus_to, FADED_TEXT_COLOR, _replace(link), "%s (broken)" % link, "%s (bus0)" % bus, "%s (%s)" % (bus_to, bus_value), carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, "p0", p0_time_series, px, "N/A", LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
-                            #else:
-                            #    result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (bus)" % bus_to, "%s (multi-link)" % link, FADED_TEXT_COLOR, _replace(link), "%s (broken)" % link, "%s (bus0)" % bus, "%s (%s)" % (bus_to, bus_value), carrier, p_nom_extendable, p_nom, efficiency, capital_cost, marginal_cost, "p0", p0_time_series, px, "N/A", LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
                         else:
-                            #if direction:
                             if True:
                                 result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (bus)" % bus_to, "%s (multi-link)" % link, FADED_TEXT_COLOR, _replace(link), "%s (broken & inverted)" % link, "%s (%s)" % (bus_to, bus_value), "%s (bus0)" % bus, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, px, "N/A", "p0", p0_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
-                            #else:
-                            #    result_multi_link_branches.append(broken_multi_link_branch_representation % ("%s (multi-link)" % link, "%s (bus)" % bus_to, FADED_TEXT_COLOR, _replace(link), "%s (broken & inverted)" % link, "%s (%s)" % (bus_to, bus_value), "%s (bus0)" % bus, carrier, p_nom_extendable, p_nom, -efficiency, capital_cost, marginal_cost, px, "N/A", "p0", p0_time_series, LINK_THICKNESS, FADED_COMPONENT_COLOR, LINK_ARROW_SHAPE, LINK_ARROW_SIZE))
-            else:   # TODO: ok in terms of the logic in this "else"
+            else:
                 if selected:
                     if negative_efficiency or efficiency >= 0:
                         if direction:
@@ -1373,7 +1361,7 @@ def _focus(components, bus, neighbourhood, bus_filter, generator_filter, load_fi
                         multi_link_trunks = components[bus_to]["multi_link_trunks"]
                         if index < len(multi_link_trunks):
                             multi_link_trunks[index][-1] = True
-                if values1[-1] or context:   # TODO: test logic
+                if values1[-1] or context:
                     if negative_efficiency or efficiency >= 0:
                         if direction:
                             components[bus]["outgoing_links_count"] += 1
@@ -1446,7 +1434,7 @@ def _generate_output(dot_representation, file_output, file_format, log, log_info
             for line in dot_representation:
                 handle.write("%s%s" % (line, os.linesep))
             handle.write(os.linesep)
-    except:
+    except Exception:
         print("[ERR] The file '%s' could not be written!" % file_output_dot)
         return -1   # return unsuccessfully
 
@@ -1463,12 +1451,12 @@ def _generate_output(dot_representation, file_output, file_format, log, log_info
     except FileNotFoundError:
         print("[ERR] The tool 'dot' is not installed or could not be found (please visit https://graphviz.org/download to download and install it)!")
         return -1   # return unsuccessfully
-    except:
+    except Exception:
         print("[ERR] The tool 'dot' generated an error!")
         return -1   # return unsuccessfully
-    if result.check_returncode():
+    if result.returncode != 0:
         print("[ERR] The tool 'dot' generated an error!")
-        return result.check_returncode()   # return unsuccessfully
+        return result.returncode   # return unsuccessfully
 
 
     # write result generated by the tool 'dot' into an output file
@@ -1477,7 +1465,7 @@ def _generate_output(dot_representation, file_output, file_format, log, log_info
     try:
         with open(file_output, "wb") as handle:
             handle.write(result.stdout)
-    except:
+    except Exception:
         print("[ERR] The file '%s' could not be written!" % file_output)
         return -1   # return unsuccessfully
 
@@ -1797,7 +1785,7 @@ def generate(network, focus = None, neighbourhood = 0, bus_filter = None, genera
                     display(IPython.display.SVG(file_output))
                 else:
                     display(IPython.display.Image(file_output))
-        except:
+        except Exception:
             pass
 
 
